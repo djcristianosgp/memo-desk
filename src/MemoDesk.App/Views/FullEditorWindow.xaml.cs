@@ -30,6 +30,7 @@ public partial class FullEditorWindow : Window
         _attachmentService = attachmentService;
         _widgetManager = widgetManager;
         DataContext = vm;
+        WindowMaximizeHelper.Attach(this);
 
         LoadFlowDocument();
         Closed += async (_, _) =>

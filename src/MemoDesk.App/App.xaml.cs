@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using MemoDesk.App.Services;
 using MemoDesk.App.ViewModels;
 using MemoDesk.App.Views;
@@ -24,6 +25,8 @@ public partial class App : WpfApplication
     private TrayIconService? _trayIcon;
     private GlobalHotkeyService? _hotkeys;
     private MainWindow? _mainWindow;
+    private DispatcherTimer? _updateTimer;
+    private bool _isUpdateCheckActive;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -116,7 +119,11 @@ public partial class App : WpfApplication
             }
 
             await CheckWhatsNewAsync(sp, settingsService);
-            _ = CheckUpdatesInBackgroundAsync(sp, settingsService);
+            _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
+
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+            _updateTimer.Tick += (_, _) => _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
+            _updateTimer.Start();
         }
         catch (Exception ex)
         {
@@ -186,23 +193,36 @@ public partial class App : WpfApplication
         await settingsService.SaveAsync(settingsService.Current);
     }
 
-    private async Task CheckUpdatesInBackgroundAsync(IServiceProvider sp, ISettingsService settingsService)
+    private async Task CheckUpdatesAndPromptAsync(
+        IServiceProvider sp,
+        ISettingsService settingsService,
+        MainViewModel mainVm)
     {
-        if (!settingsService.Current.AutoCheckUpdates) return;
-        var lastCheck = settingsService.Current.LastUpdateCheckUtc;
-        if (lastCheck.HasValue && DateTime.UtcNow - lastCheck.Value < TimeSpan.FromHours(settingsService.Current.UpdateCheckIntervalHours))
-            return;
+        if (!settingsService.Current.AutoCheckUpdates || _isUpdateCheckActive) return;
+        _isUpdateCheckActive = true;
 
-        var updater = sp.GetRequiredService<IUpdateService>();
-        var res = await updater.CheckForUpdatesAsync();
-        settingsService.Current.LastUpdateCheckUtc = DateTime.UtcNow;
-        await settingsService.SaveAsync(settingsService.Current);
-
-        if (res.UpdateAvailable && res.LatestVersion != settingsService.Current.IgnoredUpdateVersion)
+        try
         {
-            _trayIcon?.ShowBalloon(
-                "Atualização disponível",
-                $"MemoDesk v{res.LatestVersion} está disponível nas Configurações.");
+            var updater = sp.GetRequiredService<IUpdateService>();
+            var res = await updater.CheckForUpdatesAsync();
+            settingsService.Current.LastUpdateCheckUtc = DateTime.UtcNow;
+            await settingsService.SaveAsync(settingsService.Current);
+
+            if (res.UpdateAvailable)
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (!mainVm.IsUpdating)
+                    {
+                        mainVm.UpdateStatusMessage = $"Nova versão disponível: v{res.LatestVersion}";
+                        mainVm.ShowUpdatePrompt(res);
+                    }
+                });
+            }
+        }
+        finally
+        {
+            _isUpdateCheckActive = false;
         }
     }
 
@@ -220,6 +240,7 @@ public partial class App : WpfApplication
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        _updateTimer?.Stop();
         _hotkeys?.Dispose();
         _trayIcon?.Dispose();
         _singleInstance?.Dispose();

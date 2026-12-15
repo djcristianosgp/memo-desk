@@ -485,15 +485,36 @@
                         <!-- Atualizações -->
                         <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
                                 BorderThickness="1" CornerRadius="10" Padding="16">
-                            <DockPanel>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding AppVersion, StringFormat=Atualizações (MemoDesk v{0})}" FontSize="14" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,4,0,0" />
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding AppVersion, StringFormat=Atualizações (MemoDesk v{0})}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource OnSurfaceBrush}" />
+                                        <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <Button Content="Verificar atualizações" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Command="{Binding CheckUpdatesCommand}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUpdating}" Value="True">
+                                                        <Setter Property="IsEnabled" Value="False" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DockPanel>
+                                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="Progresso do download" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                        <TextBlock Text="{Binding UpdateDownloadProgress, StringFormat={}{0:0}%}" HorizontalAlignment="Right"
+                                                   FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                    </DockPanel>
+                                    <ProgressBar Value="{Binding UpdateDownloadProgress, Mode=OneWay}" Minimum="0" Maximum="100" Height="6"
+                                                 Foreground="{DynamicResource PrimaryBrush}" Background="{DynamicResource SurfaceContainerHighBrush}" BorderThickness="0" />
                                 </StackPanel>
-                                <Button Content="Verificar atualizações" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Command="{Binding CheckUpdatesCommand}" />
-                            </DockPanel>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>

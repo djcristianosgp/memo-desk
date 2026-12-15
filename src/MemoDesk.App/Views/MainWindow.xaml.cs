@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using MemoDesk.App.Services;
 using MemoDesk.App.ViewModels;
 using MemoDesk.Core.Entities;
 using MemoDesk.Core.Interfaces;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
         _vm = vm;
         _settingsService = settingsService;
         DataContext = vm;
+        WindowMaximizeHelper.Attach(this);
 
         PreviewKeyDown += OnPreviewKeyDown;
     }

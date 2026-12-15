@@ -71,6 +71,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _lastBackupLabel = "Nenhum backup registrado";
     [ObservableProperty] private string _dataFolderPath = string.Empty;
     [ObservableProperty] private string _updateStatusMessage = "Versão atual instalada";
+    [ObservableProperty] private bool _isUpdating;
+    [ObservableProperty] private double _updateDownloadProgress;
     [ObservableProperty] private string _newCategoryName = string.Empty;
     [ObservableProperty] private string _shareServerStatusText = "Servidor local inativo";
 
@@ -472,6 +474,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckUpdatesAsync()
     {
+        if (IsUpdating) return;
         UpdateStatusMessage = "Verificando atualizações...";
         var res = await _updateService.CheckForUpdatesAsync();
         if (!res.UpdateAvailable)
@@ -481,29 +484,28 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         UpdateStatusMessage = $"Nova versão disponível: v{res.LatestVersion}";
-        var confirm = System.Windows.MessageBox.Show(
-            $"Uma nova versão do MemoDesk está disponível.\n\n" +
-            $"Versão instalada: v{res.CurrentVersion}\n" +
-            $"Nova versão: v{res.LatestVersion}\n\n" +
-            "Deseja baixar e atualizar agora?",
-            "Atualização disponível — MemoDesk",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Information);
+        ShowUpdatePrompt(res);
+    }
 
-        if (confirm != MessageBoxResult.Yes) return;
+    public void ShowUpdatePrompt(UpdateCheckResult res)
+    {
+        IsUpdating = true;
+        UpdateDownloadProgress = 0;
 
-        try
+        var dialog = new Views.UpdateAvailableWindow(res, _updateService, pct =>
         {
-            UpdateStatusMessage = "Baixando e validando SHA-256...";
-            var installerPath = await _updateService.DownloadAndVerifyInstallerAsync(res);
-            var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "MemoDesk.App.exe");
-            _updateService.LaunchExternalUpdaterAndExit(installerPath, exePath);
-            WpfApplication.Current.Shutdown();
-        }
-        catch (Exception ex)
+            UpdateDownloadProgress = pct;
+            UpdateStatusMessage = pct >= 99.9
+                ? "Validando integridade SHA-256..."
+                : $"Baixando atualização... {pct:0}%";
+        });
+        dialog.Closed += (_, _) =>
         {
-            UpdateStatusMessage = $"Falha na atualização: {ex.Message}";
-        }
+            IsUpdating = false;
+            if (UpdateDownloadProgress < 100)
+                UpdateStatusMessage = $"Nova versão disponível: v{res.LatestVersion}";
+        };
+        dialog.ShowDialog();
     }
 
     private void RefreshShareStatus()
