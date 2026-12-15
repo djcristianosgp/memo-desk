@@ -136,11 +136,16 @@ public partial class App : WpfApplication
             try { await shareServer.EnsureStateAsync(); } catch (Exception ex) { Log.Warning(ex, "LAN share server não iniciado."); }
 
             var p2pMessenger = sp.GetRequiredService<IP2pMessengerService>();
+            var chatRepo = sp.GetRequiredService<IChatRepository>();
             p2pMessenger.MessageReceived += (_, msg) =>
             {
-                Dispatcher.Invoke(() =>
+                _ = Dispatcher.InvokeAsync(async () =>
                 {
                     if (p2pMessenger.CurrentPresence == Core.Enums.UserPresenceStatus.Busy) return;
+                    if (IsWithinQuietHours(settingsService.Current)) return;
+
+                    var conv = await chatRepo.GetConversationByIdAsync(msg.ConversationId);
+                    if (conv?.IsMuted == true) return;
 
                     var isLookingAtChat = _mainWindow is not null &&
                                           _mainWindow.IsVisible &&
@@ -148,16 +153,34 @@ public partial class App : WpfApplication
                                           mainVm.IsMessengerView;
                     if (isLookingAtChat) return;
 
-                    var preview = msg.Kind switch
+                    string preview;
+                    if (settingsService.Current.HideMessagePreviewInNotifications)
                     {
-                        Core.Enums.ChatMessageKind.File => $"📎 Arquivo: {msg.FileName}",
-                        Core.Enums.ChatMessageKind.NoteShare => $"📝 Nota: {msg.SharedNoteTitle}",
-                        _ => msg.TextContent
-                    };
-                    if (preview.Length > 120) preview = preview[..117] + "...";
+                        preview = "Nova mensagem protegida (clique para abrir)";
+                    }
+                    else
+                    {
+                        preview = msg.Kind switch
+                        {
+                            Core.Enums.ChatMessageKind.File => $"📎 Arquivo: {msg.FileName}",
+                            Core.Enums.ChatMessageKind.NoteShare => $"📝 Nota: {msg.SharedNoteTitle}",
+                            Core.Enums.ChatMessageKind.ChecklistShare => $"☑ Checklist: {msg.SharedNoteTitle}",
+                            Core.Enums.ChatMessageKind.TaskShare => $"✅ Tarefa: {msg.SharedNoteTitle}",
+                            _ => msg.TextContent
+                        };
+                        if (preview.Length > 120) preview = preview[..117] + "...";
+                    }
 
                     _trayIcon?.ShowBalloon($"Nova mensagem de {msg.SenderName}", preview);
                 });
+            };
+            p2pMessenger.ContactKeyChanged += (_, alert) =>
+            {
+                Dispatcher.Invoke(() =>
+                    _trayIcon?.ShowBalloon(
+                        "Alerta de segurança — MemoDesk",
+                        $"A chave pública de {alert.DisplayName} foi alterada. Verifique a identidade antes de continuar.",
+                        System.Windows.Forms.ToolTipIcon.Warning));
             };
             try { await p2pMessenger.StartAsync(); } catch (Exception ex) { Log.Warning(ex, "P2P Messenger não iniciado."); }
 
@@ -231,6 +254,14 @@ public partial class App : WpfApplication
     {
         _trayIcon = sp.GetRequiredService<TrayIconService>();
         _trayIcon.OpenCentralRequested += () => Dispatcher.Invoke(ShowMainWindow);
+        _trayIcon.QuickMessageRequested += () => Dispatcher.Invoke(() =>
+        {
+            var quickWin = new QuickMessageWindow(
+                sp.GetRequiredService<IP2pMessengerService>(),
+                sp.GetRequiredService<IChatRepository>(),
+                ShowMainWindow);
+            quickWin.Show();
+        });
         _trayIcon.NewNoteRequested += () => Dispatcher.InvokeAsync(() => mainVm.CreateQuickNoteAsync());
         _trayIcon.NewChecklistRequested += () => Dispatcher.InvokeAsync(() => mainVm.CreateChecklistAsync());
         _trayIcon.RestoreWidgetsRequested += () => Dispatcher.InvokeAsync(() => widgetManager.RestoreOpenWidgetsAsync());
@@ -260,6 +291,18 @@ public partial class App : WpfApplication
         if (_mainWindow.WindowState == WindowState.Minimized)
             _mainWindow.WindowState = WindowState.Normal;
         _mainWindow.Activate();
+    }
+
+    private static bool IsWithinQuietHours(Core.Entities.AppSettings settings)
+    {
+        if (!settings.QuietHoursEnabled) return false;
+        if (!TimeSpan.TryParse(settings.QuietHoursStart, out var start)) return false;
+        if (!TimeSpan.TryParse(settings.QuietHoursEnd, out var end)) return false;
+
+        var now = DateTime.Now.TimeOfDay;
+        if (start <= end)
+            return now >= start && now <= end;
+        return now >= start || now <= end;
     }
 
     private async Task CheckWhatsNewAsync(IServiceProvider sp, ISettingsService settingsService)

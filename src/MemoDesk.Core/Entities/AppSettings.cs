@@ -31,6 +31,16 @@ public sealed class AppSettings
     public Guid PeerId { get; set; }
     public string? IdentityPublicKeyBase64 { get; set; }
     public string? IdentityPrivateKeyBase64 { get; set; }
+    public string? IdentitySigningPublicKeyBase64 { get; set; }
+    public string? IdentitySigningPrivateKeyBase64 { get; set; }
+
+    // Messenger Notifications & Transfer Limits
+    public bool QuietHoursEnabled { get; set; }
+    public string QuietHoursStart { get; set; } = "22:00";
+    public string QuietHoursEnd { get; set; } = "07:00";
+    public bool HideMessagePreviewInNotifications { get; set; }
+    public long MaxFileTransferBytes { get; set; } = 100 * 1024 * 1024;
+    public int MaxOutboxAttempts { get; set; } = 8;
 
     // Updates
     public bool AutoCheckUpdates { get; set; } = true;

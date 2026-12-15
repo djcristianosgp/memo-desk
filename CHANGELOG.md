@@ -3,6 +3,16 @@
 Todas as mudanças notáveis no **MemoDesk** serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- **Identidade Criptográfica Autenticada**: chaves ECDSA P-256 + ECDH P-256 protegidas em repouso via Windows DPAPI, *fingerprint* SHA-256 e detecção automática de alteração de chave pública (`ContactKeyChanged`).
+- **Entrega Confiável (`ChatOutbox`)**: persistência pré-envio, fila com *backoff* exponencial para usuários offline e recibos individuais por participante (`ChatMessageReceipt`).
+- **Transferência de Arquivos em Blocos**: streaming criptografado em chunks de 64 KB (`/p2p/file-chunk`) com validação de integridade SHA-256 e barra de progresso.
+- **Produtividade no Messenger**: compartilhamento de checklists e tarefas, criação de tarefas diretamente de mensagens (`CreateTaskFromMessageWindow`), canais permanentes por departamento, respostas, edição, exclusão lógica, reações, fixação, pesquisa no histórico e paginação.
+- **Notificações Avançadas e Mensagem Rápida**: janela `QuickMessageWindow` na bandeja do Windows, horário de silêncio (Não perturbe), opção de ocultar prévia nas notificações e silenciamento por conversa.
+- **Migration `UpgradeMessengerSchema`**: evolução relacional completa do schema SQLite preservando dados existentes.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

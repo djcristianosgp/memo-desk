@@ -1,0 +1,65 @@
+<Window x:Class="MemoDesk.App.Views.CreateTaskFromMessageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Criar tarefa a partir da mensagem — MemoDesk"
+        Width="460" Height="480"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource SurfaceBrush}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="Nova tarefa da conversa" FontFamily="{StaticResource DisplayFont}"
+                       FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" />
+            <TextBlock x:Name="SourceInfoText" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Título da tarefa" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                <TextBox x:Name="TitleBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,12" />
+
+                <TextBlock Text="Descrição" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                <TextBox x:Name="DescriptionBox" Style="{StaticResource FluentTextBoxStyle}"
+                         AcceptsReturn="True" TextWrapping="Wrap" Height="82" VerticalContentAlignment="Top" Margin="0,0,0,12" />
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Prioridade" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="PriorityBox" Style="{DynamicResource FluentComboBoxStyle}" SelectedIndex="1">
+                            <ComboBoxItem Content="Baixa" Tag="Low" />
+                            <ComboBoxItem Content="Normal" Tag="Normal" />
+                            <ComboBoxItem Content="Alta" Tag="High" />
+                            <ComboBoxItem Content="Urgente" Tag="Urgent" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Prazo (opcional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                        <DatePicker x:Name="DueDatePicker" Height="34" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Checklist opcional (um item por linha)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                <TextBox x:Name="ChecklistBox" Style="{StaticResource FluentTextBoxStyle}"
+                         AcceptsReturn="True" TextWrapping="Wrap" Height="78" VerticalContentAlignment="Top" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancelar" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Padding="14,7" Click="OnCancelClick" />
+            <Button Content="Criar tarefa" Style="{StaticResource PrimaryButtonStyle}" Padding="16,7" Click="OnCreateClick" />
+        </StackPanel>
+    </Grid>
+</Window>

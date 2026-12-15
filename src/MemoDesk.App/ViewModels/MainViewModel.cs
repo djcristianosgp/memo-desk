@@ -76,6 +76,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private bool _minimizeToTrayOnClose;
     [ObservableProperty] private bool _enableDeadlineNotifications;
+    [ObservableProperty] private bool _quietHoursEnabled;
+    [ObservableProperty] private string _quietHoursStart = "22:00";
+    [ObservableProperty] private string _quietHoursEnd = "08:00";
+    [ObservableProperty] private bool _hideMessagePreviewInNotifications;
     [ObservableProperty] private string _hotkeyNewNote = "Ctrl+Alt+N";
     [ObservableProperty] private string _hotkeyNewChecklist = "Ctrl+Alt+C";
     [ObservableProperty] private string _hotkeyToggleWidgets = "Ctrl+Shift+M";
@@ -144,6 +148,10 @@ public sealed partial class MainViewModel : ObservableObject
         StartWithWindows = s.StartWithWindows;
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
         EnableDeadlineNotifications = s.EnableDeadlineNotifications;
+        QuietHoursEnabled = s.QuietHoursEnabled;
+        QuietHoursStart = s.QuietHoursStart;
+        QuietHoursEnd = s.QuietHoursEnd;
+        HideMessagePreviewInNotifications = s.HideMessagePreviewInNotifications;
         HotkeyNewNote = s.HotkeyNewNote;
         HotkeyNewChecklist = s.HotkeyNewChecklist;
         HotkeyToggleWidgets = s.HotkeyToggleWidgets;
@@ -481,6 +489,10 @@ public sealed partial class MainViewModel : ObservableObject
         s.StartWithWindows = StartWithWindows;
         s.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
         s.EnableDeadlineNotifications = EnableDeadlineNotifications;
+        s.QuietHoursEnabled = QuietHoursEnabled;
+        s.QuietHoursStart = QuietHoursStart;
+        s.QuietHoursEnd = QuietHoursEnd;
+        s.HideMessagePreviewInNotifications = HideMessagePreviewInNotifications;
         s.HotkeyNewNote = HotkeyNewNote;
         s.HotkeyNewChecklist = HotkeyNewChecklist;
         s.HotkeyToggleWidgets = HotkeyToggleWidgets;

@@ -30,6 +30,9 @@ public static class DependencyInjection
         services.AddSingleton<IMemoRepository, MemoRepository>();
         services.AddSingleton<ICategoryRepository, CategoryRepository>();
         services.AddSingleton<IChatRepository, ChatRepository>();
+        services.AddSingleton<IChatIdentityService, ChatIdentityService>();
+        services.AddSingleton<IContactService, ContactService>();
+        services.AddSingleton<ICollaborationService, CollaborationService>();
 
         return services;
     }

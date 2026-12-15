@@ -436,7 +436,23 @@
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                                 <TextBlock Text="Mensagens na rede" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold"
                                            Foreground="{DynamicResource OnSurfaceBrush}" />
-                                <TextBlock Text="{Binding LocalEndpointInfo}" FontSize="11" Foreground="{DynamicResource SuccessBrush}" Margin="0,2,0,10" />
+                                <TextBlock Text="{Binding LocalEndpointInfo}" FontSize="11" Foreground="{DynamicResource SuccessBrush}" Margin="0,2,0,2" />
+                                <TextBlock Text="{Binding LocalFingerprint}" FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                           Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+
+                                <!-- Sidebar Filters -->
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Button Content="Todas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Todas" />
+                                    <Button Content="★ Favoritas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Favoritas" />
+                                    <Button Content="Não lidas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Não lidas" />
+                                    <Button Content="Grupos" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Grupos" />
+                                    <Button Content="Canais" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,0,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Canais" />
+                                </WrapPanel>
 
                                 <!-- Manual IP Connect -->
                                 <DockPanel Margin="0,0,0,10">
@@ -453,13 +469,18 @@
                                     <TextBlock Text="Contatos na rede" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
                                 </DockPanel>
 
-                                <!-- Group Builder -->
+                                <!-- Group / Channel Builder -->
                                 <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
                                         BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10"
                                         Visibility="{Binding IsCreatingGroup, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <StackPanel>
                                         <TextBox Text="{Binding NewGroupName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FluentTextBoxStyle}"
-                                                 Padding="8,5" FontSize="12" Margin="0,0,0,6" ToolTip="Nome do grupo" />
+                                                 Padding="8,5" FontSize="12" Margin="0,0,0,6" ToolTip="Nome do grupo ou canal" />
+                                        <CheckBox Content="Criar como canal permanente" IsChecked="{Binding NewGroupIsChannel}" Margin="0,0,0,6"
+                                                  Foreground="{DynamicResource OnSurfaceBrush}" FontSize="11" />
+                                        <TextBox Text="{Binding NewGroupDepartment, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FluentTextBoxStyle}"
+                                                 Padding="8,4" FontSize="11" Margin="0,0,0,6" ToolTip="Departamento (ex: Geral, Tecnologia)"
+                                                 Visibility="{Binding NewGroupIsChannel, Converter={StaticResource BoolToVisibilityConverter}}" />
                                         <ItemsControl ItemsSource="{Binding GroupPeerChoices}" MaxHeight="100">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -468,7 +489,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <Button Content="Criar grupo E2EE" Style="{StaticResource PrimaryButtonStyle}" Padding="8,5" Margin="0,8,0,0"
+                                        <Button Content="Criar grupo / canal E2EE" Style="{StaticResource PrimaryButtonStyle}" Padding="8,5" Margin="0,8,0,0"
                                                 Command="{Binding CreateGroupCommand}" />
                                     </StackPanel>
                                 </Border>
@@ -541,29 +562,104 @@
                             <!-- Chat Header -->
                             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceContainerLowestBrush}"
                                     BorderBrush="{DynamicResource OutlineVariantBrush}" BorderThickness="0,0,0,1" Padding="18,12">
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Background="{DynamicResource SuccessContainerBrush}" CornerRadius="999" Padding="10,4">
-                                        <TextBlock Text="🔒 Criptografia ponta a ponta" FontSize="11" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource OnSuccessContainerBrush}" />
+                                <StackPanel>
+                                    <!-- Security Key Change Alert -->
+                                    <Border Background="{DynamicResource ErrorContainerBrush}" CornerRadius="8" Padding="10,6" Margin="0,0,0,8"
+                                            Visibility="{Binding HasSecurityAlert, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Dispensar" Style="{StaticResource SecondaryButtonStyle}" Padding="8,2" FontSize="11"
+                                                    Command="{Binding DismissSecurityAlertCommand}" />
+                                            <TextBlock Text="{Binding SecurityAlertBanner}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource OnErrorContainerBrush}" VerticalAlignment="Center" />
+                                        </DockPanel>
                                     </Border>
-                                    <TextBlock Text="{Binding SelectedConversation.Title}" FontFamily="{StaticResource DisplayFont}"
-                                               FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
-                                </DockPanel>
+
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBox Width="150" Text="{Binding SearchHistoryQuery, UpdateSourceTrigger=PropertyChanged}"
+                                                     Style="{StaticResource FluentTextBoxStyle}" Padding="8,4" FontSize="11" Margin="0,0,4,0"
+                                                     ToolTip="Pesquisar no histórico" />
+                                            <Button Content="Buscar" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" FontSize="11" Margin="0,0,4,0"
+                                                    Command="{Binding SearchMessagesCommand}" />
+                                            <Button Content="★" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" FontSize="12" Margin="0,0,4,0"
+                                                    ToolTip="Favoritar conversa" Command="{Binding ToggleFavoriteConversationCommand}" />
+                                            <Button Content="🔕" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" FontSize="12" Margin="0,0,8,0"
+                                                    ToolTip="Silenciar notificações desta conversa" Command="{Binding ToggleMuteConversationCommand}" />
+                                            <Border Background="{DynamicResource SuccessContainerBrush}" CornerRadius="999" Padding="10,4">
+                                                <TextBlock Text="🔒 E2EE Autenticado" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource OnSuccessContainerBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding SelectedConversation.Title}" FontFamily="{StaticResource DisplayFont}"
+                                                   FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
+                                    </DockPanel>
+
+                                    <!-- Pinned Messages Bar -->
+                                    <ItemsControl ItemsSource="{Binding PinnedMessages}" Margin="0,8,0,0"
+                                                  Visibility="{Binding HasPinnedMessages, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource SurfaceContainerLowBrush}" CornerRadius="6" Padding="8,4" Margin="0,2">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Content="Desafixar" Style="{StaticResource SecondaryButtonStyle}"
+                                                                Padding="6,2" FontSize="10"
+                                                                Command="{Binding DataContext.UnpinMessageCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                CommandParameter="{Binding}" />
+                                                        <TextBlock Text="{Binding Message.TextContent, StringFormat=📌 {0}}" FontSize="11"
+                                                                   Foreground="{DynamicResource OnSurfaceBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </Border>
 
                             <!-- Message Composer -->
                             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceContainerLowestBrush}"
                                     BorderBrush="{DynamicResource OutlineVariantBrush}" BorderThickness="0,1,0,0" Padding="14">
                                 <StackPanel>
+                                    <!-- Reply / Edit Target Banner -->
+                                    <Border Background="{DynamicResource SurfaceContainerLowBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,0,6"
+                                            Visibility="{Binding HasReplyTarget, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10"
+                                                    Command="{Binding CancelReplyCommand}" />
+                                            <TextBlock Text="{Binding ReplyToMessage.TextContent, StringFormat=↩ Respondendo: {0}}" FontSize="11"
+                                                       Foreground="{DynamicResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource SurfaceContainerLowBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,0,6"
+                                            Visibility="{Binding HasEditingTarget, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10"
+                                                    Command="{Binding CancelEditCommand}" />
+                                            <TextBlock Text="✏ Editando mensagem..." FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- File Transfer Progress -->
+                                    <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding FileTransferProgress}" Margin="0,0,0,6"
+                                                 Visibility="{Binding IsTransferringFile, Converter={StaticResource BoolToVisibilityConverter}}" />
+
                                     <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
-                                        <Button Content="📎 Enviar arquivo" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,0"
+                                        <Button Content="📎 Enviar arquivo" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
                                                 Command="{Binding SendFileCommand}" />
-                                        <ComboBox Width="170" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
-                                                  DisplayMemberPath="Title" Margin="0,0,6,0" />
-                                        <ComboBox Width="140" ItemsSource="{Binding ShareModeChoices}" SelectedValue="{Binding SelectedNoteShareMode}"
-                                                  SelectedValuePath="Mode" DisplayMemberPath="Label" Margin="0,0,6,0" />
-                                        <Button Content="📝 Compartilhar nota" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5"
+                                        <ComboBox Width="150" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
+                                                  DisplayMemberPath="Title" Margin="0,0,6,4" />
+                                        <ComboBox Width="130" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareModeChoices}" SelectedValue="{Binding SelectedNoteShareMode}"
+                                                  SelectedValuePath="Mode" DisplayMemberPath="Label" Margin="0,0,6,4" />
+                                        <Button Content="📝 Compartilhar nota" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
                                                 Command="{Binding ShareSelectedNoteCommand}" />
+                                        <ComboBox Width="140" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableChecklists}" SelectedItem="{Binding SelectedChecklistToShare}"
+                                                  DisplayMemberPath="Title" Margin="0,0,6,4" />
+                                        <Button Content="☑ Checklist" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
+                                                Command="{Binding ShareSelectedChecklistCommand}" />
+                                        <ComboBox Width="140" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableTasks}" SelectedItem="{Binding SelectedTaskToShare}"
+                                                  DisplayMemberPath="Title" Margin="0,0,6,4" />
+                                        <Button Content="✅ Tarefa" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,0,4"
+                                                Command="{Binding ShareSelectedTaskCommand}" />
                                     </WrapPanel>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Content="Enviar" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0"
@@ -576,7 +672,12 @@
 
                             <!-- Messages History -->
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18">
-                                <ItemsControl ItemsSource="{Binding Messages}">
+                                <StackPanel>
+                                    <Button Content="⬆ Carregar mensagens anteriores" Style="{StaticResource SecondaryButtonStyle}"
+                                            HorizontalAlignment="Center" Margin="0,0,0,12" Padding="12,5" FontSize="11"
+                                            Visibility="{Binding HasMoreMessages, Converter={StaticResource BoolToVisibilityConverter}}"
+                                            Command="{Binding LoadOlderMessagesCommand}" />
+                                    <ItemsControl ItemsSource="{Binding Messages}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource SurfaceContainerLowestBrush}"
@@ -628,21 +729,49 @@
                                                         </Border>
                                                     </WrapPanel>
 
-                                                    <!-- Sent & Received Timestamps -->
-                                                    <WrapPanel Margin="0,6,0,0">
-                                                        <TextBlock Text="{Binding SentAtUtc, StringFormat=Enviado: {0:dd/MM/yyyy HH:mm:ss}}"
-                                                                   FontFamily="{StaticResource MonoFont}" FontSize="10"
-                                                                   Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,12,0" />
-                                                        <TextBlock Text="{Binding ReceivedAtUtc, StringFormat=Recebido: {0:dd/MM/yyyy HH:mm:ss}}"
-                                                                   FontFamily="{StaticResource MonoFont}" FontSize="10"
-                                                                   Foreground="{DynamicResource SuccessBrush}"
-                                                                   Visibility="{Binding ReceivedAtUtc, Converter={StaticResource NullToVisibilityConverter}}" />
-                                                    </WrapPanel>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                                     <!-- Sent & Received Timestamps -->
+                                                     <WrapPanel Margin="0,6,0,0">
+                                                         <TextBlock Text="{Binding SentAtUtc, StringFormat=Enviado: {0:dd/MM/yyyy HH:mm:ss}}"
+                                                                    FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                                                    Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,12,0" />
+                                                         <TextBlock Text="{Binding ReceivedAtUtc, StringFormat=Recebido: {0:dd/MM/yyyy HH:mm:ss}}"
+                                                                    FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                                                    Foreground="{DynamicResource SuccessBrush}"
+                                                                    Visibility="{Binding ReceivedAtUtc, Converter={StaticResource NullToVisibilityConverter}}" />
+                                                     </WrapPanel>
+
+                                                     <!-- Message Actions -->
+                                                     <WrapPanel Margin="0,6,0,0">
+                                                         <Button Content="↩ Responder" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Command="{Binding DataContext.StartReplyCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="📌 Fixar" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Command="{Binding DataContext.PinMessageCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="✅ Criar tarefa" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Command="{Binding DataContext.CreateTaskFromMessageCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="👍" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Command="{Binding DataContext.ReactThumbsUpCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="❤️" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Command="{Binding DataContext.ReactHeartCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="✏" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                                                 Visibility="{Binding IsOutgoing, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                                 Command="{Binding DataContext.StartEditCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                         <Button Content="🗑" Style="{StaticResource SecondaryButtonStyle}" Padding="6,2" FontSize="10"
+                                                                 Visibility="{Binding IsOutgoing, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                                 Command="{Binding DataContext.DeleteMessageCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                 CommandParameter="{Binding}" />
+                                                     </WrapPanel>
+                                                 </StackPanel>
+                                             </Border>
+                                         </DataTemplate>
+                                     </ItemsControl.ItemTemplate>
+                                 </ItemsControl>
+                                </StackPanel>
                             </ScrollViewer>
                         </DockPanel>
                     </Grid>
@@ -705,13 +834,34 @@
                                     <CheckBox IsChecked="{Binding MinimizeToTrayOnClose}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
                                               Command="{Binding SaveSettingsCommand}" />
                                 </DockPanel>
-                                <DockPanel>
+                                <DockPanel Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="Notificações de prazos" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
                                         <TextBlock Text="Exibe alertas para tarefas e checklists próximos do vencimento." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
                                     </StackPanel>
                                     <CheckBox IsChecked="{Binding EnableDeadlineNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
                                               Command="{Binding SaveSettingsCommand}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Ocultar prévia das mensagens nas notificações" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                        <TextBlock Text="Exibe apenas o remetente sem mostrar o conteúdo na bandeja do Windows." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                    </StackPanel>
+                                    <CheckBox IsChecked="{Binding HideMessagePreviewInNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                              Command="{Binding SaveSettingsCommand}" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Horário de silêncio (Não perturbe)" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                        <TextBlock Text="Silencia alertas de mensagens entre os horários configurados." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBox Width="58" Text="{Binding QuietHoursStart}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,4,0" />
+                                        <TextBlock Text="às" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                        <TextBox Width="58" Text="{Binding QuietHoursEnd}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,8,0" />
+                                        <CheckBox IsChecked="{Binding QuietHoursEnabled}" Style="{StaticResource FluentToggleSwitchStyle}"
+                                                  Command="{Binding SaveSettingsCommand}" />
+                                    </StackPanel>
                                 </DockPanel>
                             </StackPanel>
                         </Border>

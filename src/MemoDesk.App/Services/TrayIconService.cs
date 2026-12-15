@@ -10,6 +10,7 @@ public sealed class TrayIconService : IDisposable
     private NotifyIcon? _notifyIcon;
 
     public event Action? OpenCentralRequested;
+    public event Action? QuickMessageRequested;
     public event Action? NewNoteRequested;
     public event Action? NewChecklistRequested;
     public event Action? RestoreWidgetsRequested;
@@ -32,6 +33,7 @@ public sealed class TrayIconService : IDisposable
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Abrir Central de organização", null, (_, _) => OpenCentralRequested?.Invoke());
+        menu.Items.Add("Mensagem rápida", null, (_, _) => QuickMessageRequested?.Invoke());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Nova nota flutuante", null, (_, _) => NewNoteRequested?.Invoke());
         menu.Items.Add("Novo checklist", null, (_, _) => NewChecklistRequested?.Invoke());

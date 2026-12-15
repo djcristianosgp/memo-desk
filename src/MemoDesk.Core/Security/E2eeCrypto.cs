@@ -7,6 +7,7 @@ public static class E2eeCrypto
 {
     private const int NonceSize = 12;
     private const int TagSize = 16;
+    private static readonly byte[] DpapiEntropy = "MemoDesk-Identity-Key-v2"u8.ToArray();
 
     public static (string PublicKeyBase64, string PrivateKeyBase64) GenerateIdentityKeyPair()
     {
@@ -16,7 +17,32 @@ public static class E2eeCrypto
         return (pub, priv);
     }
 
-    public static byte[] DeriveSharedAesKey(string myPrivateKeyBase64, string peerPublicKeyBase64)
+    public static (string PublicKeyBase64, string PrivateKeyBase64) GenerateSigningKeyPair()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pub = Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo());
+        var priv = Convert.ToBase64String(ecdsa.ExportPkcs8PrivateKey());
+        return (pub, priv);
+    }
+
+    public static string ComputeFingerprint(string ecdhPublicKeyBase64, string? ecdsaPublicKeyBase64 = null)
+    {
+        var input = string.IsNullOrWhiteSpace(ecdsaPublicKeyBase64)
+            ? ecdhPublicKeyBase64
+            : $"{ecdhPublicKeyBase64}|{ecdsaPublicKeyBase64}";
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+        var hex = Convert.ToHexString(hash);
+        return string.Join("-", Enumerable.Range(0, 8).Select(i => hex.Substring(i * 4, 4)));
+    }
+
+    public static byte[] DeriveSharedAesKey(string myPrivateKeyBase64, string peerPublicKeyBase64) =>
+        DeriveSharedAesKeyHkdf(myPrivateKeyBase64, peerPublicKeyBase64, null);
+
+    public static byte[] DeriveSharedAesKeyHkdf(
+        string myPrivateKeyBase64,
+        string peerPublicKeyBase64,
+        byte[]? salt = null,
+        string info = "MemoDesk-E2EE-v2")
     {
         using var myEcdh = ECDiffieHellman.Create();
         myEcdh.ImportPkcs8PrivateKey(Convert.FromBase64String(myPrivateKeyBase64), out _);
@@ -24,7 +50,61 @@ public static class E2eeCrypto
         using var peerEcdh = ECDiffieHellman.Create();
         peerEcdh.ImportSubjectPublicKeyInfo(Convert.FromBase64String(peerPublicKeyBase64), out _);
 
-        return myEcdh.DeriveKeyFromHash(peerEcdh.PublicKey, HashAlgorithmName.SHA256);
+        var rawSecret = myEcdh.DeriveRawSecretAgreement(peerEcdh.PublicKey);
+        return HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            rawSecret,
+            outputLength: 32,
+            salt: salt,
+            info: Encoding.UTF8.GetBytes(info));
+    }
+
+    public static string SignData(string ecdsaPrivateKeyBase64, byte[] data)
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(ecdsaPrivateKeyBase64), out _);
+        var sig = ecdsa.SignData(data, HashAlgorithmName.SHA256);
+        return Convert.ToBase64String(sig);
+    }
+
+    public static bool VerifySignature(string ecdsaPublicKeyBase64, byte[] data, string signatureBase64)
+    {
+        try
+        {
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(ecdsaPublicKeyBase64), out _);
+            var sig = Convert.FromBase64String(signatureBase64);
+            return ecdsa.VerifyData(data, sig, HashAlgorithmName.SHA256);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static string ProtectLocalSecret(string plaintext)
+    {
+        var bytes = Encoding.UTF8.GetBytes(plaintext);
+        if (OperatingSystem.IsWindows())
+        {
+            var protectedBytes = ProtectedData.Protect(bytes, DpapiEntropy, DataProtectionScope.CurrentUser);
+            return "DPAPI:" + Convert.ToBase64String(protectedBytes);
+        }
+        return Convert.ToBase64String(bytes);
+    }
+
+    public static string UnprotectLocalSecret(string stored)
+    {
+        if (stored.StartsWith("DPAPI:", StringComparison.Ordinal))
+        {
+            var raw = Convert.FromBase64String(stored[6..]);
+            if (OperatingSystem.IsWindows())
+            {
+                var unprotected = ProtectedData.Unprotect(raw, DpapiEntropy, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(unprotected);
+            }
+        }
+        return stored;
     }
 
     public static string GenerateSymmetricKeyBase64()
@@ -65,4 +145,14 @@ public static class E2eeCrypto
 
     public static string DecryptText(byte[] key, string cipherBase64, string nonceBase64, string tagBase64) =>
         Encoding.UTF8.GetString(DecryptBytes(key, cipherBase64, nonceBase64, tagBase64));
+
+    public static string ComputeSha256Hex(byte[] data) =>
+        Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+
+    public static async Task<string> ComputeFileSha256HexAsync(string filePath, CancellationToken ct = default)
+    {
+        await using var stream = File.OpenRead(filePath);
+        var hash = await SHA256.HashDataAsync(stream, ct);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
 }

@@ -9,8 +9,15 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<MemoAttachment> MemoAttachments => Set<MemoAttachment>();
+    public DbSet<ChatContact> ChatContacts => Set<ChatContact>();
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatConversationMember> ChatConversationMembers => Set<ChatConversationMember>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<ChatMessageReceipt> ChatMessageReceipts => Set<ChatMessageReceipt>();
+    public DbSet<ChatAttachment> ChatAttachments => Set<ChatAttachment>();
+    public DbSet<ChatOutbox> ChatOutboxEntries => Set<ChatOutbox>();
+    public DbSet<ChatReaction> ChatReactions => Set<ChatReaction>();
+    public DbSet<ChatPinnedMessage> ChatPinnedMessages => Set<ChatPinnedMessage>();
     public DbSet<NoteShareGrant> NoteShareGrants => Set<NoteShareGrant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -71,12 +78,31 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<ChatContact>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.PeerId).IsUnique();
+            entity.Property(e => e.DisplayName).IsRequired().HasMaxLength(160);
+            entity.Property(e => e.Fingerprint).HasMaxLength(80);
+        });
+
         modelBuilder.Entity<ChatConversation>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
             entity.HasIndex(e => e.PeerId);
             entity.HasIndex(e => e.LastMessageAtUtc);
+            entity.HasIndex(e => e.Type);
+        });
+
+        modelBuilder.Entity<ChatConversationMember>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.ConversationId, e.PeerId }).IsUnique();
+            entity.HasOne(e => e.Conversation)
+                .WithMany(c => c.Members)
+                .HasForeignKey(e => e.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ChatMessage>(entity =>
@@ -87,7 +113,52 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
                 .WithMany(c => c.Messages)
                 .HasForeignKey(e => e.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(e => e.SentAtUtc);
+            entity.HasIndex(e => new { e.ConversationId, e.SentAtUtc });
+        });
+
+        modelBuilder.Entity<ChatMessageReceipt>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.MessageId, e.RecipientPeerId }).IsUnique();
+            entity.HasOne(e => e.Message)
+                .WithMany(m => m.Receipts)
+                .HasForeignKey(e => e.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChatAttachment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Message)
+                .WithMany(m => m.Attachments)
+                .HasForeignKey(e => e.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChatOutbox>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAtUtc });
+        });
+
+        modelBuilder.Entity<ChatReaction>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.MessageId, e.PeerId, e.Reaction }).IsUnique();
+            entity.HasOne(e => e.Message)
+                .WithMany(m => m.Reactions)
+                .HasForeignKey(e => e.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChatPinnedMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.ConversationId, e.MessageId }).IsUnique();
+            entity.HasOne(e => e.Conversation)
+                .WithMany(c => c.PinnedMessages)
+                .HasForeignKey(e => e.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<NoteShareGrant>(entity =>
