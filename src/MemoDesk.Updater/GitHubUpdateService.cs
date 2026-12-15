@@ -72,12 +72,18 @@ public sealed class GitHubUpdateService(
                 expectedSha = await FetchExpectedSha256Async(checksumAsset.BrowserDownloadUrl, installerAsset.Name, ct);
             }
 
+            var notes = release.Body;
+            if (isNewer && IsOnlyFullChangelogLink(notes))
+            {
+                notes = await TryFetchChangelogNotesAsync(latestSemVer.ToString(), ct) ?? notes;
+            }
+
             return new UpdateCheckResult(
                 isNewer,
                 currentSemVer.ToString(),
                 latestSemVer.ToString(),
                 release.PublishedAt,
-                release.Body,
+                notes,
                 installerAsset?.BrowserDownloadUrl,
                 installerAsset?.Size,
                 expectedSha);
@@ -179,6 +185,49 @@ public sealed class GitHubUpdateService(
         await using var stream = File.OpenRead(filePath);
         var hash = await SHA256.HashDataAsync(stream, ct);
         return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private static bool IsOnlyFullChangelogLink(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return true;
+        var lines = body.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim())
+            .Where(l => !l.StartsWith("**Full Changelog**", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return lines.Count == 0;
+    }
+
+    private async Task<string?> TryFetchChangelogNotesAsync(string version, CancellationToken ct)
+    {
+        try
+        {
+            var url = $"https://raw.githubusercontent.com/{RepoOwner}/{RepoName}/main/CHANGELOG.md";
+            var md = await _http.GetStringAsync(url, ct);
+            var entry = ChangelogParser.ParseVersion(md, version);
+            if (entry is null) return null;
+
+            var sb = new System.Text.StringBuilder();
+            if (entry.Added.Count > 0)
+            {
+                sb.AppendLine("Novos recursos:");
+                foreach (var a in entry.Added) sb.AppendLine($"• {a}");
+            }
+            if (entry.Changed.Count > 0)
+            {
+                sb.AppendLine("Melhorias:");
+                foreach (var c in entry.Changed) sb.AppendLine($"• {c}");
+            }
+            if (entry.Fixed.Count > 0)
+            {
+                sb.AppendLine("Correções:");
+                foreach (var f in entry.Fixed) sb.AppendLine($"• {f}");
+            }
+            return sb.ToString().Trim();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private async Task<string?> FetchExpectedSha256Async(string checksumUrl, string assetName, CancellationToken ct)

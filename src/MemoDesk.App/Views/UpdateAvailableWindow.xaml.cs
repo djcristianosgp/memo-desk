@@ -32,9 +32,29 @@ public partial class UpdateAvailableWindow : Window
 
         VersionSummaryText.Text =
             $"Instalada: v{update.CurrentVersion}  →  Nova: v{update.LatestVersion} ({dateText}{sizeText})";
-        ReleaseNotesText.Text = string.IsNullOrWhiteSpace(update.ReleaseNotes)
-            ? "Melhorias gerais de desempenho e estabilidade."
-            : update.ReleaseNotes.Trim();
+        ReleaseNotesText.Text = FormatReleaseNotes(update.ReleaseNotes);
+    }
+
+    private static string FormatReleaseNotes(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return "Melhorias gerais de desempenho, estabilidade e correções.";
+
+        var lines = raw.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim())
+            .Where(l => !l.StartsWith("**Full Changelog**", StringComparison.OrdinalIgnoreCase))
+            .Distinct()
+            .Select(l =>
+            {
+                if (l.StartsWith("### ")) return $"\n{l[4..]}:";
+                if (l.StartsWith("- ")) return $"• {l[2..]}";
+                return l.Replace("**", string.Empty);
+            });
+
+        var formatted = string.Join(Environment.NewLine, lines).Trim();
+        return string.IsNullOrWhiteSpace(formatted)
+            ? "Melhorias gerais de desempenho, estabilidade e correções."
+            : formatted;
     }
 
     private void OnLaterClick(object sender, RoutedEventArgs e)
