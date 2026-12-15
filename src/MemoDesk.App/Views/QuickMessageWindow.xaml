@@ -20,7 +20,7 @@
                        FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
         </DockPanel>
 
-        <ComboBox x:Name="ConversationBox" Grid.Row="1" Style="{StaticResource FluentComboBoxStyle}"
+        <ComboBox x:Name="ConversationBox" Grid.Row="1"
                   DisplayMemberPath="Title" Margin="0,0,0,10" SelectionChanged="OnConversationChanged" />
 
         <Border Grid.Row="2" Background="{DynamicResource SurfaceContainerLowBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"

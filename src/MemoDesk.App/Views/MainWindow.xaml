@@ -712,17 +712,17 @@
                                     <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
                                         <Button Content="📎 Enviar arquivo" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
                                                 Command="{Binding SendFileCommand}" />
-                                        <ComboBox Width="150" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
+                                        <ComboBox Width="150" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
                                                   DisplayMemberPath="Title" Margin="0,0,6,4" />
-                                        <ComboBox Width="130" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareModeChoices}" SelectedValue="{Binding SelectedNoteShareMode}"
+                                        <ComboBox Width="130" ItemsSource="{Binding ShareModeChoices}" SelectedValue="{Binding SelectedNoteShareMode}"
                                                   SelectedValuePath="Mode" DisplayMemberPath="Label" Margin="0,0,6,4" />
                                         <Button Content="📝 Compartilhar nota" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
                                                 Command="{Binding ShareSelectedNoteCommand}" />
-                                        <ComboBox Width="140" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableChecklists}" SelectedItem="{Binding SelectedChecklistToShare}"
+                                        <ComboBox Width="140" ItemsSource="{Binding ShareableChecklists}" SelectedItem="{Binding SelectedChecklistToShare}"
                                                   DisplayMemberPath="Title" Margin="0,0,6,4" />
                                         <Button Content="☑ Checklist" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,4"
                                                 Command="{Binding ShareSelectedChecklistCommand}" />
-                                        <ComboBox Width="140" Style="{StaticResource FluentComboBoxStyle}" ItemsSource="{Binding ShareableTasks}" SelectedItem="{Binding SelectedTaskToShare}"
+                                        <ComboBox Width="140" ItemsSource="{Binding ShareableTasks}" SelectedItem="{Binding SelectedTaskToShare}"
                                                   DisplayMemberPath="Title" Margin="0,0,6,4" />
                                         <Button Content="✅ Tarefa" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,0,4"
                                                 Command="{Binding ShareSelectedTaskCommand}" />
