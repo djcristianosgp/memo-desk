@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -389,6 +390,12 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ProgressLabel));
         OnPropertyChanged(nameof(HasChecklist));
     }
+
+    [RelayCommand]
+    private Task AddFileAttachmentAsync() => AddAttachmentAsync(false);
+
+    [RelayCommand]
+    private Task AddImageAttachmentAsync() => AddAttachmentAsync(true);
 
     [RelayCommand]
     private async Task AddAttachmentAsync(bool isInlineImage)

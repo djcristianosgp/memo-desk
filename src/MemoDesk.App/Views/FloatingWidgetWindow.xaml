@@ -219,9 +219,9 @@
                         <Button Width="14" Height="14" Margin="0,0,8,0" Background="#DDD6FE" BorderThickness="1" ToolTip="Violeta"
                                 Command="{Binding ApplyColorPresetCommand}" CommandParameter="{x:Static enums:NoteColorPreset.Custom}" />
                         <Button Content="📎" Style="{StaticResource IconButtonStyle}" Width="24" Height="22" FontSize="11" ToolTip="Anexar arquivo"
-                                Command="{Binding AddAttachmentCommand}" CommandParameter="{x:False}" />
+                                Command="{Binding AddFileAttachmentCommand}" />
                         <Button Content="🖼" Style="{StaticResource IconButtonStyle}" Width="24" Height="22" FontSize="11" ToolTip="Inserir imagem"
-                                Command="{Binding AddAttachmentCommand}" CommandParameter="{x:True}" />
+                                Command="{Binding AddImageAttachmentCommand}" />
                     </StackPanel>
 
                     <TextBlock Text="{Binding SavingStatusText}"

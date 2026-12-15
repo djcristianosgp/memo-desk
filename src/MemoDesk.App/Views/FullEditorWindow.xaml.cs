@@ -108,7 +108,7 @@ public partial class FullEditorWindow : Window
             MaxHeight = 260,
             Stretch = Stretch.Uniform
         };
-        new BlockUIContainer(img, RichEditor.CaretPosition);
+        new InlineUIContainer(img, RichEditor.CaretPosition);
     }
 
     private void OnToggleChecklistSectionClick(object sender, RoutedEventArgs e)

@@ -86,7 +86,7 @@
                 <Button Content="🖼 Imagem" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" Margin="0,0,4,0"
                         Click="OnInsertImageClick" />
                 <Button Content="📎 Anexo" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" Margin="0,0,12,0"
-                        Command="{Binding AddAttachmentCommand}" CommandParameter="{x:False}" />
+                        Command="{Binding AddFileAttachmentCommand}" />
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Fundo:" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
