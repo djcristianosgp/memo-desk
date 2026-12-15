@@ -59,3 +59,11 @@ public enum FileTransferStatus
     Failed = 3,
     Cancelled = 4
 }
+
+public enum StartupWindowMode
+{
+    Normal = 0,
+    Minimized = 1,
+    Maximized = 2,
+    Tray = 3
+}

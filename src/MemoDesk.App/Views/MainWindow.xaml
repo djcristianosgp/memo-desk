@@ -157,18 +157,25 @@
                             <ItemsControl ItemsSource="{Binding Categories}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <RadioButton GroupName="Nav" Style="{StaticResource SidebarNavRadioStyle}"
-                                                     Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                     CommandParameter="{Binding Id}">
-                                            <DockPanel Width="192">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Ellipse Width="10" Height="10" Margin="0,0,8,0"
-                                                             Fill="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}}" />
-                                                    <TextBlock Text="{Binding Name}" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Count}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="11" />
-                                            </DockPanel>
-                                        </RadioButton>
+                                        <DockPanel Margin="0,1">
+                                            <Button DockPanel.Dock="Right" Content="✕" Width="22" Height="22" Padding="0" FontSize="10"
+                                                    Style="{StaticResource SecondaryButtonStyle}" BorderThickness="0" VerticalAlignment="Center"
+                                                    ToolTip="Excluir categoria"
+                                                    Command="{Binding DataContext.DeleteCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                            <RadioButton GroupName="Nav" Style="{StaticResource SidebarNavRadioStyle}"
+                                                         Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                         CommandParameter="{Binding Id}">
+                                                <DockPanel Width="166">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="10" Height="10" Margin="0,0,8,0"
+                                                                 Fill="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}}" />
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="110" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Count}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                                                </DockPanel>
+                                            </RadioButton>
+                                        </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -440,18 +447,20 @@
                                 <TextBlock Text="{Binding LocalFingerprint}" FontFamily="{StaticResource MonoFont}" FontSize="10"
                                            Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
 
-                                <!-- Sidebar Filters -->
+                                <!-- Sidebar Filters (WhatsApp Pill Style) -->
                                 <WrapPanel Margin="0,0,0,8">
-                                    <Button Content="Todas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                    <Button Content="Tudo" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,4,4"
                                             Command="{Binding SetSidebarFilterCommand}" CommandParameter="Todas" />
-                                    <Button Content="★ Favoritas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
-                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Favoritas" />
-                                    <Button Content="Não lidas" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                    <Button Content="Não lidas" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,4,4"
                                             Command="{Binding SetSidebarFilterCommand}" CommandParameter="Não lidas" />
-                                    <Button Content="Grupos" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,4,4"
+                                    <Button Content="Favoritas" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,4,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Favoritas" />
+                                    <Button Content="Grupos" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,4,4"
                                             Command="{Binding SetSidebarFilterCommand}" CommandParameter="Grupos" />
-                                    <Button Content="Canais" Style="{StaticResource SecondaryButtonStyle}" Padding="7,3" FontSize="10" Margin="0,0,0,4"
+                                    <Button Content="Canais" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,4,4"
                                             Command="{Binding SetSidebarFilterCommand}" CommandParameter="Canais" />
+                                    <Button Content="Arquivadas" Style="{StaticResource SecondaryButtonStyle}" Padding="9,4" FontSize="11" Margin="0,0,0,4"
+                                            Command="{Binding SetSidebarFilterCommand}" CommandParameter="Arquivadas" />
                                 </WrapPanel>
 
                                 <!-- Manual IP Connect -->
@@ -565,26 +574,63 @@
                             </StackPanel>
 
                             <ListBox ItemsSource="{Binding Conversations}" SelectedItem="{Binding SelectedConversation}"
-                                     Background="Transparent" BorderThickness="0">
+                                     Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Width="230" Margin="0,4">
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource PrimaryBrush}" CornerRadius="999" Padding="7,2">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding UnreadCount}" Value="0">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="{Binding UnreadCount}" Foreground="{DynamicResource OnPrimaryBrush}" FontSize="11" FontWeight="Bold" />
-                                            </Border>
-                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}"
-                                                       VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        <Border Padding="6,8" CornerRadius="8" Margin="0,2"
+                                                Background="Transparent">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Arquivar / Desarquivar conversa"
+                                                              Command="{Binding PlacementTarget.DataContext.ToggleArchiveConversationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="999"
+                                                        Background="{DynamicResource PrimaryContainerBrush}" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                                    <TextBlock Text="💬" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LastMessageAtUtc, StringFormat={}{0:HH:mm}}"
+                                                                   FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                                                   Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource OnSurfaceBrush}" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="0,3,0,0">
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="★ " FontSize="10" Foreground="{DynamicResource PrimaryBrush}"
+                                                                       Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                            <TextBlock Text="🔕 " FontSize="10" Foreground="{DynamicResource OnSurfaceVariantBrush}"
+                                                                       Visibility="{Binding IsMuted, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                            <Border Background="{DynamicResource PrimaryBrush}" CornerRadius="999" Padding="6,1">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding UnreadCount}" Value="0">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <TextBlock Text="{Binding UnreadCount}" Foreground="{DynamicResource OnPrimaryBrush}" FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Department}" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
@@ -635,6 +681,9 @@
                                                         <Button Content="🔕  Silenciar / Reativar" Style="{StaticResource SecondaryButtonStyle}"
                                                                 HorizontalContentAlignment="Left" Padding="10,7" BorderThickness="0"
                                                                 Command="{Binding ToggleMuteConversationCommand}" />
+                                                        <Button Content="📦  Arquivar / Desarquivar" Style="{StaticResource SecondaryButtonStyle}"
+                                                                HorizontalContentAlignment="Left" Padding="10,7" BorderThickness="0"
+                                                                Command="{Binding ToggleArchiveConversationCommand}" />
                                                         <Button Content="👥  Gerenciar membros" Style="{StaticResource SecondaryButtonStyle}"
                                                                 HorizontalContentAlignment="Left" Padding="10,7" BorderThickness="0"
                                                                 Visibility="{Binding SelectedConversation.IsGroup, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -916,178 +965,262 @@
                     </Grid>
                 </Grid>
 
-                <!-- Settings View -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24"
-                              Visibility="{Binding IsSettingsView, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-                        <TextBlock Text="Configurações" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,18" />
+                <!-- Settings View (Grouped in Tabs) -->
+                <Grid Margin="24" Visibility="{Binding IsSettingsView, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                        <!-- Aparência -->
-                        <TextBlock Text="Aparência" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,8" />
-                        <UniformGrid Columns="3" Margin="0,0,0,20">
-                            <Button Content="☀ Tema claro" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Padding="12"
-                                    Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.Light}" />
-                            <Button Content="🌙 Tema escuro" Style="{StaticResource SecondaryButtonStyle}" Margin="3,0" Padding="12"
-                                    Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.Dark}" />
-                            <Button Content="◐ Usar sistema" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Padding="12"
-                                    Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.System}" />
-                        </UniformGrid>
+                    <TextBlock Grid.Row="0" Text="Configurações" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,14" />
 
-                        <!-- Sistema e Notificações -->
-                        <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Perfil e sistema" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
-                                <DockPanel Margin="0,0,0,12">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Width="42" Height="42" CornerRadius="999" Margin="0,0,12,0"
-                                                Background="{DynamicResource SecondaryContainerBrush}">
-                                            <Border.Clip>
-                                                <EllipseGeometry Center="21,21" RadiusX="21" RadiusY="21" />
-                                            </Border.Clip>
-                                            <Image Source="{Binding UserAvatarBase64, Converter={StaticResource Base64ToImageSourceConverter}}" Stretch="UniformToFill" />
-                                        </Border>
-                                        <TextBlock Text="Foto de perfil" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    </StackPanel>
-                                    <Button Content="Alterar foto de perfil" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right"
-                                            Command="{Binding ChangeProfilePhotoCommand}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,12">
-                                    <TextBlock Text="Nome do usuário (rede local e mensagens)" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBox Width="220" HorizontalAlignment="Right" Text="{Binding UserName}" Style="{StaticResource FluentTextBoxStyle}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="Inicialização com o Windows" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="Abre o MemoDesk na bandeja e restaura os widgets fixados ao iniciar." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                    </StackPanel>
-                                    <CheckBox IsChecked="{Binding StartWithWindows}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
-                                              Command="{Binding SaveSettingsCommand}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="Minimizar para bandeja ao fechar" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="Mantém os widgets e o servidor local ativos em segundo plano." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                    </StackPanel>
-                                    <CheckBox IsChecked="{Binding MinimizeToTrayOnClose}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
-                                              Command="{Binding SaveSettingsCommand}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="Notificações de prazos" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="Exibe alertas para tarefas e checklists próximos do vencimento." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                    </StackPanel>
-                                    <CheckBox IsChecked="{Binding EnableDeadlineNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
-                                              Command="{Binding SaveSettingsCommand}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="Ocultar prévia das mensagens nas notificações" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="Exibe apenas o remetente sem mostrar o conteúdo na bandeja do Windows." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                    </StackPanel>
-                                    <CheckBox IsChecked="{Binding HideMessagePreviewInNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
-                                              Command="{Binding SaveSettingsCommand}" />
-                                </DockPanel>
-                                <DockPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="Horário de silêncio (Não perturbe)" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="Silencia alertas de mensagens entre os horários configurados." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBox Width="58" Text="{Binding QuietHoursStart}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,4,0" />
-                                        <TextBlock Text="às" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                        <TextBox Width="58" Text="{Binding QuietHoursEnd}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,8,0" />
-                                        <CheckBox IsChecked="{Binding QuietHoursEnabled}" Style="{StaticResource FluentToggleSwitchStyle}"
-                                                  Command="{Binding SaveSettingsCommand}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </StackPanel>
-                        </Border>
+                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" MaxWidth="780" HorizontalAlignment="Left">
+                        <!-- Tab 1: Geral e Aparência -->
+                        <TabItem Header="Geral e Aparência" Padding="14,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Aparência" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,8" />
+                                    <UniformGrid Columns="3" Margin="0,0,0,18">
+                                        <Button Content="☀ Tema claro" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Padding="12"
+                                                Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.Light}" />
+                                        <Button Content="🌙 Tema escuro" Style="{StaticResource SecondaryButtonStyle}" Margin="3,0" Padding="12"
+                                                Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.Dark}" />
+                                        <Button Content="◐ Usar sistema" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Padding="12"
+                                                Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:ThemePreference.System}" />
+                                    </UniformGrid>
 
-                        <!-- Atalhos de Teclado -->
-                        <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Atalhos globais de teclado" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
-                                <DockPanel Margin="0,0,0,8">
-                                    <TextBlock Text="Criar nova nota flutuante" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyNewNote}" Style="{StaticResource FluentTextBoxStyle}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <TextBlock Text="Criar novo widget de checklist" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyNewChecklist}" Style="{StaticResource FluentTextBoxStyle}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <TextBlock Text="Mostrar ou ocultar todos os widgets" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyToggleWidgets}" Style="{StaticResource FluentTextBoxStyle}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <TextBlock Text="Porta do servidor de rede local" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    <TextBox Width="100" HorizontalAlignment="Right" Text="{Binding LocalSharePort}" Style="{StaticResource FluentTextBoxStyle}" />
-                                </DockPanel>
-                                <Button Content="Salvar preferências" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right"
-                                        Command="{Binding SaveSettingsCommand}" />
-                            </StackPanel>
-                        </Border>
+                                    <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
+                                        <StackPanel>
+                                            <TextBlock Text="Perfil do usuário" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                            <DockPanel Margin="0,0,0,12">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Width="42" Height="42" CornerRadius="999" Margin="0,0,12,0"
+                                                            Background="{DynamicResource SecondaryContainerBrush}">
+                                                        <Border.Clip>
+                                                            <EllipseGeometry Center="21,21" RadiusX="21" RadiusY="21" />
+                                                        </Border.Clip>
+                                                        <Image Source="{Binding UserAvatarBase64, Converter={StaticResource Base64ToImageSourceConverter}}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <TextBlock Text="Foto de perfil" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                </StackPanel>
+                                                <Button Content="Alterar foto de perfil" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right"
+                                                        Command="{Binding ChangeProfilePhotoCommand}" />
+                                            </DockPanel>
+                                            <DockPanel>
+                                                <TextBlock Text="Nome do usuário (rede local e mensagens)" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBox Width="220" HorizontalAlignment="Right" Text="{Binding UserName}" Style="{StaticResource FluentTextBoxStyle}" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
 
-                        <!-- Backup e Dados -->
-                        <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Salvamento e backup" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
-                                <TextBlock Text="{Binding DataFolderPath, StringFormat=Pasta de dados: {0}}" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                                           Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding LastBackupLabel}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,12" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Fazer backup agora" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
-                                            Command="{Binding BackupNowCommand}" />
-                                    <Button Content="Restaurar backup" Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding RestoreBackupCommand}" />
+                                    <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="16">
+                                        <StackPanel>
+                                            <TextBlock Text="Inicialização e janela" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                            <DockPanel Margin="0,0,0,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="Inicializar com o Windows" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                    <TextBlock Text="Inicia o MemoDesk automaticamente ao entrar no Windows." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                </StackPanel>
+                                                <CheckBox IsChecked="{Binding StartWithWindows}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                                          Command="{Binding SaveSettingsCommand}" />
+                                            </DockPanel>
+                                            <DockPanel Margin="0,0,0,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="Modo ao abrir a aplicação" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                    <TextBlock Text="Define como a janela principal inicia (normal, minimizada, maximizada ou na bandeja)." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                </StackPanel>
+                                                <ComboBox Width="200" HorizontalAlignment="Right" ItemsSource="{Binding StartupModeChoices}"
+                                                          SelectedValue="{Binding StartupWindowMode}" SelectedValuePath="Mode" DisplayMemberPath="Label" />
+                                            </DockPanel>
+                                            <DockPanel Margin="0,0,0,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="Minimizar para bandeja ao fechar" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                    <TextBlock Text="Mantém os widgets, notificações e servidor local ativos em segundo plano." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                </StackPanel>
+                                                <CheckBox IsChecked="{Binding MinimizeToTrayOnClose}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                                          Command="{Binding SaveSettingsCommand}" />
+                                            </DockPanel>
+                                            <Button Content="Salvar preferências" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right"
+                                                    Command="{Binding SaveSettingsCommand}" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                            </ScrollViewer>
+                        </TabItem>
 
-                        <!-- Atualizações -->
-                        <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="16">
-                            <StackPanel>
-                                <DockPanel>
+                        <!-- Tab 2: Notificações -->
+                        <TabItem Header="Notificações" Padding="14,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,14,0,0">
+                                <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="16">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding AppVersion, StringFormat=Atualizações (MemoDesk v{0})}" FontSize="14" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource OnSurfaceBrush}" />
-                                        <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,4,0,0" />
+                                        <TextBlock Text="Alertas e privacidade" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                        <DockPanel Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="Notificações de prazos" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="Exibe alertas para tarefas e checklists próximos do vencimento." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding EnableDeadlineNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                                      Command="{Binding SaveSettingsCommand}" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="Ocultar prévia das mensagens nas notificações" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="Exibe apenas o remetente sem mostrar o conteúdo na bandeja do Windows." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding HideMessagePreviewInNotifications}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                                      Command="{Binding SaveSettingsCommand}" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="Horário de silêncio (Não perturbe)" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="Silencia alertas de mensagens entre os horários configurados." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <TextBox Width="58" Text="{Binding QuietHoursStart}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,4,0" />
+                                                <TextBlock Text="às" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                <TextBox Width="58" Text="{Binding QuietHoursEnd}" Style="{StaticResource FluentTextBoxStyle}" Padding="6,4" FontSize="11" Margin="0,0,8,0" />
+                                                <CheckBox IsChecked="{Binding QuietHoursEnabled}" Style="{StaticResource FluentToggleSwitchStyle}"
+                                                          Command="{Binding SaveSettingsCommand}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Button Content="Salvar preferências" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right"
+                                                Command="{Binding SaveSettingsCommand}" />
                                     </StackPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Ver novidades" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
-                                                Command="{Binding OpenWhatsNewCommand}" />
-                                        <Button Content="Verificar atualizações"
-                                                Command="{Binding CheckUpdatesCommand}">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsUpdating}" Value="True">
-                                                            <Setter Property="IsEnabled" Value="False" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
+                                </Border>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Tab 3: Atalhos -->
+                        <TabItem Header="Atalhos" Padding="14,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,14,0,0">
+                                <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="Atalhos globais de teclado" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock Text="Criar nova nota flutuante" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                            <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyNewNote}" Style="{StaticResource FluentTextBoxStyle}" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock Text="Criar novo widget de checklist" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                            <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyNewChecklist}" Style="{StaticResource FluentTextBoxStyle}" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,14">
+                                            <TextBlock Text="Mostrar ou ocultar todos os widgets" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                            <TextBox Width="160" HorizontalAlignment="Right" Text="{Binding HotkeyToggleWidgets}" Style="{StaticResource FluentTextBoxStyle}" />
+                                        </DockPanel>
+                                        <Button Content="Salvar atalhos" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right"
+                                                Command="{Binding SaveSettingsCommand}" />
                                     </StackPanel>
-                                </DockPanel>
-                                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <DockPanel Margin="0,0,0,4">
-                                        <TextBlock Text="Progresso do download" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
-                                        <TextBlock Text="{Binding UpdateDownloadProgress, StringFormat={}{0:0}%}" HorizontalAlignment="Right"
-                                                   FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource OnSurfaceBrush}" />
-                                    </DockPanel>
-                                    <ProgressBar Value="{Binding UpdateDownloadProgress, Mode=OneWay}" Minimum="0" Maximum="100" Height="6"
-                                                 Foreground="{DynamicResource PrimaryBrush}" Background="{DynamicResource SurfaceContainerHighBrush}" BorderThickness="0" />
+                                </Border>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Tab 4: Rede e Dados -->
+                        <TabItem Header="Rede e Dados" Padding="14,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,14,0,0">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
+                                        <StackPanel>
+                                            <TextBlock Text="Rede local" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                            <DockPanel Margin="0,0,0,10">
+                                                <TextBlock Text="Porta do servidor de compartilhamento de notas" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBox Width="100" HorizontalAlignment="Right" Text="{Binding LocalSharePort}" Style="{StaticResource FluentTextBoxStyle}" />
+                                            </DockPanel>
+                                            <Button Content="Salvar porta" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right"
+                                                    Command="{Binding SaveSettingsCommand}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="16">
+                                        <StackPanel>
+                                            <TextBlock Text="Salvamento e backup" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
+                                            <TextBlock Text="{Binding DataFolderPath, StringFormat=Pasta de dados: {0}}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                       Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                            <TextBlock Text="{Binding LastBackupLabel}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,12" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="Fazer backup agora" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                                                        Command="{Binding BackupNowCommand}" />
+                                                <Button Content="Restaurar backup" Style="{StaticResource SecondaryButtonStyle}"
+                                                        Command="{Binding RestoreBackupCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- Tab 5: Atualizações -->
+                        <TabItem Header="Atualizações" Padding="14,8">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,14,0,0">
+                                <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="16">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,14">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding AppVersion, StringFormat=MemoDesk v{0}}" FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Ver novidades" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
+                                                        Command="{Binding OpenWhatsNewCommand}" />
+                                                <Button Content="Verificar agora" Command="{Binding CheckUpdatesCommand}">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsUpdating}" Value="True">
+                                                                    <Setter Property="IsEnabled" Value="False" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <DockPanel Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="Verificar atualizações automaticamente" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="Consulta novas versões no GitHub Releases em segundo plano." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding AutoCheckUpdates}" Style="{StaticResource FluentToggleSwitchStyle}" HorizontalAlignment="Right"
+                                                      Command="{Binding SaveSettingsCommand}" />
+                                        </DockPanel>
+
+                                        <DockPanel Margin="0,0,0,14">
+                                            <StackPanel>
+                                                <TextBlock Text="Verificar atualização a cada" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                                <TextBlock Text="Intervalo mínimo de 1 hora até o máximo de 7 dias." FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                            </StackPanel>
+                                            <ComboBox Width="210" HorizontalAlignment="Right" ItemsSource="{Binding UpdateIntervalChoices}"
+                                                      SelectedValue="{Binding UpdateCheckIntervalHours}" SelectedValuePath="Hours" DisplayMemberPath="Label" />
+                                        </DockPanel>
+
+                                        <Button Content="Salvar preferências de atualização" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right"
+                                                Command="{Binding SaveSettingsCommand}" />
+
+                                        <StackPanel Margin="0,14,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <DockPanel Margin="0,0,0,4">
+                                                <TextBlock Text="Progresso do download" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                <TextBlock Text="{Binding UpdateDownloadProgress, StringFormat={}{0:0}%}" HorizontalAlignment="Right"
+                                                           FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                            </DockPanel>
+                                            <ProgressBar Value="{Binding UpdateDownloadProgress, Mode=OneWay}" Minimum="0" Maximum="100" Height="6"
+                                                         Foreground="{DynamicResource PrimaryBrush}" Background="{DynamicResource SurfaceContainerHighBrush}" BorderThickness="0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
             </Grid>
         </Grid>
     </Grid>

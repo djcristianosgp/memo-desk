@@ -5,6 +5,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>..\..\assets\icons\memodesk.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MemoDesk.Core\MemoDesk.Core.csproj" />

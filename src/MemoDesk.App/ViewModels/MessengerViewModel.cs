@@ -229,10 +229,11 @@ public sealed partial class MessengerViewModel : ObservableObject
         var all = await _chatRepo.GetConversationsAsync();
         var filtered = all.Where(c => SidebarFilter switch
         {
-            "Favoritas" => c.IsFavorite,
-            "Não lidas" => c.UnreadCount > 0,
-            "Grupos" => c.Type == ConversationType.Group || (c.IsGroup && c.Type != ConversationType.Channel),
-            "Canais" => c.Type == ConversationType.Channel,
+            "Favoritas" => c.IsFavorite && !c.IsArchived,
+            "Não lidas" => c.UnreadCount > 0 && !c.IsArchived,
+            "Grupos" => (c.Type == ConversationType.Group || (c.IsGroup && c.Type != ConversationType.Channel)) && !c.IsArchived,
+            "Canais" => c.Type == ConversationType.Channel && !c.IsArchived,
+            "Arquivadas" => c.IsArchived,
             _ => !c.IsArchived
         }).ToList();
 
@@ -666,6 +667,18 @@ public sealed partial class MessengerViewModel : ObservableObject
         if (SelectedConversation is null) return;
         SelectedConversation.IsMuted = !SelectedConversation.IsMuted;
         await _chatRepo.UpdateConversationAsync(SelectedConversation);
+        await RefreshConversationsAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleArchiveConversationAsync(ChatConversation? target = null)
+    {
+        var conv = target ?? SelectedConversation;
+        if (conv is null) return;
+        conv.IsArchived = !conv.IsArchived;
+        await _chatRepo.UpdateConversationAsync(conv);
+        if (conv.IsArchived && SelectedConversation?.Id == conv.Id)
+            SelectedConversation = null;
         await RefreshConversationsAsync();
     }
 

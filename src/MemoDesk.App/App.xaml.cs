@@ -221,16 +221,29 @@ public partial class App : WpfApplication
             if (splash.IsVisible) splash.Close();
 
             var startMinimized = e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
-            if (!startMinimized)
+            if (!startMinimized && settings.StartupWindowMode != Core.Enums.StartupWindowMode.Tray)
             {
                 ShowMainWindow();
+                if (_mainWindow is not null)
+                {
+                    if (settings.StartupWindowMode == Core.Enums.StartupWindowMode.Minimized)
+                        _mainWindow.WindowState = WindowState.Minimized;
+                    else if (settings.StartupWindowMode == Core.Enums.StartupWindowMode.Maximized)
+                        _mainWindow.WindowState = WindowState.Maximized;
+                }
             }
 
             await CheckWhatsNewAsync(sp, settingsService);
-            _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
+            if (settings.AutoCheckUpdates)
+                _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
 
-            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
-            _updateTimer.Tick += (_, _) => _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
+            var checkHours = Math.Clamp(settings.UpdateCheckIntervalHours, 1, 168);
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(checkHours) };
+            _updateTimer.Tick += (_, _) =>
+            {
+                if (settingsService.Current.AutoCheckUpdates)
+                    _ = CheckUpdatesAndPromptAsync(sp, settingsService, mainVm);
+            };
             _updateTimer.Start();
         }
         catch (Exception ex)

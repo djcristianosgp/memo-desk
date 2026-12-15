@@ -11,6 +11,7 @@ public sealed class AppSettings
 
     public ThemePreference Theme { get; set; } = ThemePreference.Light;
     public bool StartWithWindows { get; set; } = true;
+    public StartupWindowMode StartupWindowMode { get; set; } = StartupWindowMode.Normal;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool EnableDeadlineNotifications { get; set; } = true;
 

@@ -73,7 +73,30 @@ public sealed partial class MainViewModel : ObservableObject
         new(UserPresenceStatus.Away, "Ausente", "#B45309"),
         new(UserPresenceStatus.Busy, "Ocupado", "#BA1A1A")
     ];
+
+    public IReadOnlyList<StartupModeChoice> StartupModeChoices { get; } =
+    [
+        new(StartupWindowMode.Normal, "Janela normal"),
+        new(StartupWindowMode.Minimized, "Minimizado na barra"),
+        new(StartupWindowMode.Maximized, "Maximizado"),
+        new(StartupWindowMode.Tray, "Oculto na bandeja")
+    ];
+
+    public IReadOnlyList<UpdateIntervalChoice> UpdateIntervalChoices { get; } =
+    [
+        new(1, "A cada 1 hora"),
+        new(3, "A cada 3 horas"),
+        new(6, "A cada 6 horas"),
+        new(12, "A cada 12 horas"),
+        new(24, "A cada 24 horas (1 dia)"),
+        new(72, "A cada 3 dias"),
+        new(168, "A cada 7 dias")
+    ];
+
     [ObservableProperty] private bool _startWithWindows;
+    [ObservableProperty] private StartupWindowMode _startupWindowMode = StartupWindowMode.Normal;
+    [ObservableProperty] private bool _autoCheckUpdates = true;
+    [ObservableProperty] private int _updateCheckIntervalHours = 24;
     [ObservableProperty] private bool _minimizeToTrayOnClose;
     [ObservableProperty] private bool _enableDeadlineNotifications;
     [ObservableProperty] private bool _quietHoursEnabled;
@@ -146,6 +169,9 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentPresence = _p2pMessenger.CurrentPresence;
         ThemePreference = s.Theme;
         StartWithWindows = s.StartWithWindows;
+        StartupWindowMode = s.StartupWindowMode;
+        AutoCheckUpdates = s.AutoCheckUpdates;
+        UpdateCheckIntervalHours = Math.Clamp(s.UpdateCheckIntervalHours, 1, 168);
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
         EnableDeadlineNotifications = s.EnableDeadlineNotifications;
         QuietHoursEnabled = s.QuietHoursEnabled;
@@ -466,6 +492,43 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task DeleteCategoryAsync(CategoryItemViewModel? cat)
+    {
+        if (cat is null) return;
+
+        var count = await _categoryRepo.CountItemsByCategoryAsync(cat.Id);
+        if (count == 0)
+        {
+            var confirm = System.Windows.MessageBox.Show(
+                $"Deseja excluir a categoria \"{cat.Name}\"?",
+                "Excluir categoria — MemoDesk",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question);
+            if (confirm != System.Windows.MessageBoxResult.Yes) return;
+
+            await _categoryRepo.DeleteAsync(cat.Id);
+        }
+        else
+        {
+            var allCats = await _categoryRepo.GetAllAsync();
+            var others = allCats.Where(c => c.Id != cat.Id).ToList();
+            var win = new Views.DeleteCategoryWindow(cat.Name, count, others)
+            {
+                Owner = System.Windows.Application.Current?.MainWindow
+            };
+            if (win.ShowDialog() != true) return;
+
+            await _categoryRepo.DeleteAndReassignAsync(cat.Id, win.TargetCategoryId);
+        }
+
+        if (SelectedCategoryFilterId == cat.Id)
+            SelectedCategoryFilterId = null;
+
+        await RefreshStatsAndCategoriesAsync();
+        await RefreshItemsAsync();
+    }
+
+    [RelayCommand]
     private async Task SetThemeAsync(ThemePreference pref)
     {
         ThemePreference = pref;
@@ -487,6 +550,9 @@ public sealed partial class MainViewModel : ObservableObject
         s.UserName = string.IsNullOrWhiteSpace(UserName) ? Environment.UserName : UserName.Trim();
         s.Theme = ThemePreference;
         s.StartWithWindows = StartWithWindows;
+        s.StartupWindowMode = StartupWindowMode;
+        s.AutoCheckUpdates = AutoCheckUpdates;
+        s.UpdateCheckIntervalHours = Math.Clamp(UpdateCheckIntervalHours, 1, 168);
         s.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
         s.EnableDeadlineNotifications = EnableDeadlineNotifications;
         s.QuietHoursEnabled = QuietHoursEnabled;
@@ -624,3 +690,5 @@ public sealed partial class MainViewModel : ObservableObject
 
 public sealed record CategoryItemViewModel(Guid Id, string Name, string ColorHex, int Count);
 public sealed record PresenceChoice(UserPresenceStatus Status, string Label, string ColorHex);
+public sealed record StartupModeChoice(StartupWindowMode Mode, string Label);
+public sealed record UpdateIntervalChoice(int Hours, string Label);

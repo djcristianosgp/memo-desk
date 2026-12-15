@@ -47,4 +47,25 @@ public sealed class CategoryRepository(IDbContextFactory<MemoDeskDbContext> dbFa
             await db.SaveChangesAsync(ct);
         }
     }
+
+    public async Task<int> CountItemsByCategoryAsync(Guid id, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.MemoItems.AsNoTracking().CountAsync(m => m.CategoryId == id, ct);
+    }
+
+    public async Task DeleteAndReassignAsync(Guid id, Guid? targetCategoryId, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await db.MemoItems
+            .Where(m => m.CategoryId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.CategoryId, targetCategoryId), ct);
+
+        var cat = await db.Categories.FirstOrDefaultAsync(c => c.Id == id, ct);
+        if (cat is not null)
+        {
+            db.Categories.Remove(cat);
+            await db.SaveChangesAsync(ct);
+        }
+    }
 }

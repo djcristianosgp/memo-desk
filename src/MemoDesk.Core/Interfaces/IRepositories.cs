@@ -25,4 +25,6 @@ public interface ICategoryRepository
     Task<Category> CreateAsync(Category category, CancellationToken ct = default);
     Task UpdateAsync(Category category, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<int> CountItemsByCategoryAsync(Guid id, CancellationToken ct = default);
+    Task DeleteAndReassignAsync(Guid id, Guid? targetCategoryId, CancellationToken ct = default);
 }
