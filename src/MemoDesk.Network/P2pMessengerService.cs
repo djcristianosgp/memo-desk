@@ -51,6 +51,7 @@ public sealed class P2pMessengerService(
     public event EventHandler<ChatConversation>? ConversationUpdated;
     public event EventHandler<Guid>? NoteShareRevoked;
     public event EventHandler<ChatContact>? ContactKeyChanged;
+    public event EventHandler<(Guid ConversationId, Guid PeerId, string UserName)>? TypingReceived;
 
     public async Task StartAsync(CancellationToken ct = default)
     {
@@ -91,6 +92,7 @@ public sealed class P2pMessengerService(
         app.MapPost("/p2p/note-revoke", (Delegate)HandleIncomingNoteRevokeAsync);
         app.MapPost("/p2p/note-edit", (Delegate)HandleIncomingNoteEditAsync);
         app.MapPost("/p2p/file-chunk", (Delegate)HandleIncomingFileChunkAsync);
+        app.MapPost("/p2p/typing", (Delegate)HandleIncomingTypingAsync);
 
         await app.StartAsync(ct);
         _server = app;
@@ -1195,6 +1197,53 @@ public sealed class P2pMessengerService(
         return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
     }
 
+    public async Task SendTypingAsync(Guid conversationId, CancellationToken ct = default)
+    {
+        var conv = await chatRepo.GetConversationByIdAsync(conversationId, ct);
+        if (conv is null) return;
+
+        var targets = new List<DiscoveredPeer>();
+        if (!conv.IsGroup && conv.PeerId.HasValue && _peers.TryGetValue(conv.PeerId.Value, out var directPeer) && directPeer.IsOnline)
+        {
+            targets.Add(directPeer);
+        }
+        else if (conv.IsGroup)
+        {
+            var members = await chatRepo.GetMembersAsync(conv.Id, ct);
+            foreach (var m in members)
+            {
+                if (m.PeerId != LocalPeerId && _peers.TryGetValue(m.PeerId, out var p) && p.IsOnline)
+                    targets.Add(p);
+            }
+        }
+
+        var dto = new TypingDto(conv.Id, LocalPeerId, settingsService.Current.UserName);
+        var json = JsonSerializer.Serialize(dto);
+        foreach (var peer in targets)
+        {
+            try
+            {
+                await _http.PostAsync(
+                    $"http://{peer.IpAddress}:{peer.MessengerPort}/p2p/typing",
+                    new StringContent(json, Encoding.UTF8, "application/json"),
+                    ct);
+            }
+            catch { }
+        }
+    }
+
+    private async Task<IResult> HandleIncomingTypingAsync(HttpContext ctx)
+    {
+        var dto = await JsonSerializer.DeserializeAsync<TypingDto>(ctx.Request.Body, cancellationToken: ctx.RequestAborted);
+        if (dto is null) return Results.BadRequest();
+
+        var contact = await contactService.GetByPeerIdAsync(dto.SenderPeerId, ctx.RequestAborted);
+        if (contact?.TrustStatus == ContactTrustStatus.Blocked) return Results.StatusCode(403);
+
+        TypingReceived?.Invoke(this, (dto.ConversationId, dto.SenderPeerId, dto.UserName));
+        return Results.Ok();
+    }
+
     public ValueTask DisposeAsync() => new(StopAsync());
 
     private sealed class FileTransferAssembly(string partPath, int totalChunks)
@@ -1230,4 +1279,5 @@ public sealed class P2pMessengerService(
     private sealed record NoteRevokeDto(Guid MessageId, Guid NoteId, Guid ConversationId);
     private sealed record NoteEditDto(Guid NoteId, Guid ConversationId, string NewTitle, string NewContent);
     private sealed record DeliveryAckDto(DateTime ReceivedAtUtc);
+    private sealed record TypingDto(Guid ConversationId, Guid SenderPeerId, string UserName);
 }

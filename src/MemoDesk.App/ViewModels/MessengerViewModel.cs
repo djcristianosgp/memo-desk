@@ -42,9 +42,14 @@ public sealed partial class MessengerViewModel : ObservableObject
     private readonly ICollaborationService _collaborationService;
 
     private int _loadedMessagesCount;
+    private DateTime _lastTypingSentUtc = DateTime.MinValue;
+    private CancellationTokenSource? _typingClearCts;
 
     [ObservableProperty] private ChatConversation? _selectedConversation;
     [ObservableProperty] private string _messageDraft = string.Empty;
+    [ObservableProperty] private bool _showContactsManager;
+    [ObservableProperty] private bool _showMembersPanel;
+    [ObservableProperty] private string? _typingIndicatorText;
     [ObservableProperty] private string _newGroupName = string.Empty;
     [ObservableProperty] private bool _newGroupIsChannel;
     [ObservableProperty] private string _newGroupDepartment = "Geral";
@@ -76,6 +81,7 @@ public sealed partial class MessengerViewModel : ObservableObject
     public ObservableCollection<ChatContact> Contacts { get; } = [];
     public ObservableCollection<SelectablePeerItem> GroupPeerChoices { get; } = [];
     public ObservableCollection<ChatConversation> Conversations { get; } = [];
+    public ObservableCollection<ChatConversationMember> ConversationMembers { get; } = [];
     public ObservableCollection<ChatMessage> Messages { get; } = [];
     public ObservableCollection<ChatPinnedMessage> PinnedMessages { get; } = [];
     public ObservableCollection<MemoItem> ShareableNotes { get; } = [];
@@ -134,6 +140,20 @@ public sealed partial class MessengerViewModel : ObservableObject
             OnPropertyChanged(nameof(HasSecurityAlert));
             return RefreshContactsAsync();
         });
+        _messenger.TypingReceived += (_, evt) => WpfApplication.Current?.Dispatcher.InvokeAsync(async () =>
+        {
+            if (SelectedConversation?.Id != evt.ConversationId) return;
+            TypingIndicatorText = $"{evt.UserName} está digitando...";
+            _typingClearCts?.Cancel();
+            _typingClearCts = new CancellationTokenSource();
+            var token = _typingClearCts.Token;
+            try
+            {
+                await Task.Delay(3000, token);
+                TypingIndicatorText = null;
+            }
+            catch (OperationCanceledException) { }
+        });
     }
 
     public async Task InitializeAsync()
@@ -149,6 +169,14 @@ public sealed partial class MessengerViewModel : ObservableObject
 
     partial void OnReplyToMessageChanged(ChatMessage? value) => OnPropertyChanged(nameof(HasReplyTarget));
     partial void OnEditingMessageChanged(ChatMessage? value) => OnPropertyChanged(nameof(HasEditingTarget));
+
+    partial void OnMessageDraftChanged(string value)
+    {
+        if (SelectedConversation is null || string.IsNullOrWhiteSpace(value)) return;
+        if ((DateTime.UtcNow - _lastTypingSentUtc).TotalSeconds < 2.5) return;
+        _lastTypingSentUtc = DateTime.UtcNow;
+        _ = _messenger.SendTypingAsync(SelectedConversation.Id);
+    }
 
     private void RefreshPeers()
     {
@@ -276,6 +304,14 @@ public sealed partial class MessengerViewModel : ObservableObject
         foreach (var p in pins)
             PinnedMessages.Add(p);
         OnPropertyChanged(nameof(HasPinnedMessages));
+
+        ConversationMembers.Clear();
+        if (conv.IsGroup)
+        {
+            var members = await _chatRepo.GetMembersAsync(conv.Id);
+            foreach (var member in members)
+                ConversationMembers.Add(member);
+        }
 
         if (conv.UnreadCount > 0)
         {
@@ -539,6 +575,38 @@ public sealed partial class MessengerViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleCreateGroup() => IsCreatingGroup = !IsCreatingGroup;
+
+    [RelayCommand]
+    private void ToggleContactsManager() => ShowContactsManager = !ShowContactsManager;
+
+    [RelayCommand]
+    private void ToggleMembersPanel() => ShowMembersPanel = !ShowMembersPanel;
+
+    [RelayCommand]
+    private async Task RemoveGroupMemberAsync(ChatConversationMember? member)
+    {
+        if (member is null || SelectedConversation is null || member.PeerId == _messenger.LocalPeerId) return;
+        await _messenger.RotateGroupKeyAndRemoveMemberAsync(SelectedConversation.Id, member.PeerId);
+        await LoadConversationMessagesAsync(SelectedConversation);
+    }
+
+    [RelayCommand]
+    private async Task ForwardMessageAsync(ChatMessage? msg)
+    {
+        if (msg is null || SelectedConversation is null) return;
+        var target = Conversations.FirstOrDefault(c => c.Id != SelectedConversation.Id);
+        if (target is null)
+        {
+            System.Windows.MessageBox.Show(
+                "Não há outra conversa disponível para encaminhar.",
+                "Encaminhar — MemoDesk",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+        await _messenger.SendTextMessageAsync(target.Id, $"↪ Encaminhada de {msg.SenderName}:\n{msg.TextContent}");
+        await RefreshConversationsAsync();
+    }
 
     [RelayCommand]
     private async Task CreateGroupAsync()

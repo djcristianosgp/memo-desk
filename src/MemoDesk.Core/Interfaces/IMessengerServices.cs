@@ -99,6 +99,7 @@ public interface IP2pMessengerService : IAsyncDisposable
     event EventHandler<ChatConversation>? ConversationUpdated;
     event EventHandler<Guid>? NoteShareRevoked;
     event EventHandler<ChatContact>? ContactKeyChanged;
+    event EventHandler<(Guid ConversationId, Guid PeerId, string UserName)>? TypingReceived;
 
     Task StartAsync(CancellationToken ct = default);
     Task StopAsync(CancellationToken ct = default);
@@ -117,4 +118,5 @@ public interface IP2pMessengerService : IAsyncDisposable
     Task<ChatConversation> CreateGroupAsync(string title, IReadOnlyList<DiscoveredPeer> members, ConversationType type = ConversationType.Group, string? department = null, CancellationToken ct = default);
     Task RotateGroupKeyAndRemoveMemberAsync(Guid conversationId, Guid memberPeerId, CancellationToken ct = default);
     Task<int> ProcessOutboxOnceAsync(CancellationToken ct = default);
+    Task SendTypingAsync(Guid conversationId, CancellationToken ct = default);
 }
