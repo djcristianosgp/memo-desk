@@ -1,0 +1,560 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MemoDesk — Central de organização (Tema escuro)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'note-yellow': '#FEF9C3',
+        'note-yellow-header': '#FEF08A',
+        'on-note-yellow': '#422006',
+        'note-blue': '#E0F2FE',
+        'note-blue-header': '#BAE6FD',
+        'on-note-blue': '#0C4A6E',
+        'note-green': '#DCFCE7',
+        'note-green-header': '#BBF7D0',
+        'on-note-green': '#14532D',
+        'note-pink': '#FCE7F3',
+        'note-pink-header': '#FBCFE8',
+        'on-note-pink': '#500724',
+        'note-custom': '#EDE9FE',
+        'note-custom-header': '#DDD6FE',
+        'on-note-custom': '#2E1065',
+        'light-primary': '#1F108E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#3730A3',
+        'light-on-primary-container': '#E2DFFF',
+        'light-secondary': '#5B5A86',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CDCAFD',
+        'light-on-secondary-container': '#18163F',
+        'light-tertiary': '#511C00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#752C00',
+        'light-on-tertiary-container': '#FFDBCC',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4F5F7',
+        'light-on-background': '#1B1B22',
+        'light-surface': '#F8F9FB',
+        'light-surface-dim': '#DCD8E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3F7',
+        'light-surface-container': '#EAECEF',
+        'light-surface-container-high': '#E2E4E9',
+        'light-surface-container-highest': '#D9DCE3',
+        'light-on-surface': '#1B1B22',
+        'light-surface-variant': '#E4E0F1',
+        'light-on-surface-variant': '#464553',
+        'light-outline': '#777584',
+        'light-outline-variant': '#D0D3DC',
+        'light-inverse-surface': '#303037',
+        'light-inverse-on-surface': '#F3EFF9',
+        'light-inverse-primary': '#C3C0FF',
+        'dark-primary': '#C3C0FF',
+        'dark-on-primary': '#231691',
+        'dark-primary-container': '#3730A3',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C4C1F5',
+        'dark-on-secondary': '#2D2C55',
+        'dark-secondary-container': '#43426D',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-tertiary': '#FFB694',
+        'dark-on-tertiary': '#571F00',
+        'dark-tertiary-container': '#752C00',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131418',
+        'dark-on-background': '#E4E1EB',
+        'dark-surface': '#18191E',
+        'dark-surface-dim': '#131418',
+        'dark-surface-bright': '#393840',
+        'dark-surface-container-lowest': '#0E0F13',
+        'dark-surface-container-low': '#1D1E24',
+        'dark-surface-container': '#23252C',
+        'dark-surface-container-high': '#2C2E36',
+        'dark-surface-container-highest': '#363842',
+        'dark-on-surface': '#E4E1EB',
+        'dark-surface-variant': '#464553',
+        'dark-on-surface-variant': '#C8C4D5',
+        'dark-outline': '#918F9E',
+        'dark-outline-variant': '#383A44',
+        'dark-inverse-surface': '#E4E1EB',
+        'dark-inverse-on-surface': '#303037',
+        'dark-inverse-primary': '#544FC0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Windows 11 Native Title Bar -->
+    <header class="h-11 px-gutter-lg flex items-center justify-between bg-dark-surface-container-low border-b border-dark-outline-variant select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-6 h-6 rounded bg-dark-primary flex items-center justify-center text-dark-on-primary">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;">sticky_note_2</span>
+        </div>
+        <span class="font-title text-title-sm text-dark-on-surface" data-design-text-token="title-sm">MemoDesk</span>
+        <span class="text-dark-on-surface-variant font-body text-body-sm" data-design-text-token="body-sm">— Central de organização</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]">dark_mode</span>
+          <span data-design-text-token="label-md">Escuro</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm pr-gutter-sm border-r border-dark-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrC-RAiTkUuraEM7Uhy0UaBfK49-uWHuCX4nmftLNck0xXqIJ5XfmD7_yBzztBs3m-lFXnfXsqpXgvbpLp0fBKRk2dpKuSjFtvpUWxSCLj5DEzIYkES8WOAfNMUE5eYfBLBjBfTUKnGCNylVgcfwOLfRNjSISokwWatAmpeCORow_JRnjjxyHKT_ZtixCeoYHey9kXY-tbrnUpF2d9VkOOXUP63BsU_092TDwBGAZt2JbEqY3qA4mg" alt="Rafael Mendes" class="w-6 h-6 rounded-full object-cover">
+          <span class="font-label text-label-md text-dark-on-surface hidden sm:inline" data-design-text-token="label-md">Rafael Mendes</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+          <button type="button" aria-label="Minimizar janela" class="w-8 h-7 rounded-sm flex items-center justify-center hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[16px]">remove</span>
+          </button>
+          <button type="button" aria-label="Maximizar janela" class="w-8 h-7 rounded-sm flex items-center justify-center hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[14px]">crop_square</span>
+          </button>
+          <button type="button" aria-label="Fechar janela" class="w-8 h-7 rounded-sm flex items-center justify-center hover:bg-dark-error hover:text-dark-on-error">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <!-- Sidebar Navigation -->
+      <aside class="w-60 shrink-0 bg-dark-surface-container-low border-r border-dark-outline-variant p-gutter-md flex flex-col justify-between">
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-primary shadow-sm font-label text-label-lg border border-dark-outline-variant">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">dashboard</span>
+              <span data-design-text-token="label-lg">Visão geral</span>
+            </span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]">description</span>
+              <span data-design-text-token="label-lg">Todas as notas</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">14</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]">task_alt</span>
+              <span data-design-text-token="label-lg">Minhas tarefas</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]">checklist</span>
+              <span data-design-text-token="label-lg">Checklists</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]">star</span>
+              <span data-design-text-token="label-lg">Favoritos</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+              <span data-design-text-token="label-lg">Arquivadas</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">5</span>
+          </a>
+
+          <div class="pt-gutter-lg pb-gutter-xs px-gutter-md">
+            <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Categorias</span>
+          </div>
+
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-note-yellow-header"></span>
+              <span data-design-text-token="label-lg">Trabalho</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">7</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-note-green-header"></span>
+              <span data-design-text-token="label-lg">Pessoal</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-note-blue-header"></span>
+              <span data-design-text-token="label-lg">Projetos</span>
+            </span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant">
+          <a href="../configuracoes/Configuracoes.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">settings</span>
+            <span data-design-text-token="label-lg">Configurações</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Area -->
+      <main class="flex-1 p-page-margin flex flex-col gap-gutter-xl overflow-y-auto">
+        <!-- Top Search & Quick Creation Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-lg">
+          <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-full sm:w-96 bg-dark-surface-container border border-dark-outline-variant rounded px-gutter-md py-gutter-sm focus-within:border-dark-primary focus-within:ring-1 focus-within:ring-dark-primary">
+            <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="search-input-01" type="search" aria-label="Pesquisar notas, tarefas e checklists" placeholder="Pesquisar notas, tarefas ou tags..." class="w-full bg-transparent border-0 p-0 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:ring-0">
+            <kbd class="ml-gutter-sm px-gutter-xs py-0.5 rounded-sm bg-dark-surface-container-high text-dark-on-surface-variant font-mono text-mono-sm border border-dark-outline-variant">Ctrl+K</kbd>
+          </form>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-dark-primary text-dark-on-primary font-label text-label-lg shadow-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Nova nota</span>
+            </button>
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant font-label text-label-lg hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">checklist</span>
+              <span data-design-text-token="label-lg">Criar checklist</span>
+            </button>
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant font-label text-label-lg hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_task</span>
+              <span data-design-text-token="label-lg">Criar tarefa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Task Indicators -->
+        <section aria-label="Indicadores de produtividade" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <div class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex items-center justify-between">
+            <div>
+              <p class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Tarefas pendentes</p>
+              <p class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">6 pendentes</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-warning-container text-on-warning-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">schedule</span>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex items-center justify-between">
+            <div>
+              <p class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Tarefas concluídas</p>
+              <p class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">14 concluídas</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-success-container text-on-success-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex items-center justify-between">
+            <div>
+              <p class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Widgets na área de trabalho</p>
+              <p class="font-headline text-headline-lg text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">4 flutuando</p>
+            </div>
+            <div class="w-10 h-10 rounded-lg bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">desktop_windows</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filters Row -->
+        <section aria-label="Filtros de visualização" class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-label text-label-md text-dark-on-surface-variant mr-gutter-xs" data-design-text-token="label-md">Filtrar por:</span>
+            <select aria-label="Filtrar por categoria" class="rounded bg-dark-surface-container border border-dark-outline-variant px-gutter-md py-gutter-xs font-label text-label-md text-dark-on-surface">
+              <option>Categoria: Todas</option>
+              <option>Trabalho</option>
+              <option>Pessoal</option>
+              <option>Projetos</option>
+            </select>
+            <select aria-label="Filtrar por tipo" class="rounded bg-dark-surface-container border border-dark-outline-variant px-gutter-md py-gutter-xs font-label text-label-md text-dark-on-surface">
+              <option>Tipo: Todos</option>
+              <option>Notas rápidas</option>
+              <option>Checklists</option>
+              <option>Tarefas</option>
+            </select>
+            <select aria-label="Filtrar por situação" class="rounded bg-dark-surface-container border border-dark-outline-variant px-gutter-md py-gutter-xs font-label text-label-md text-dark-on-surface">
+              <option>Situação: Ativas</option>
+              <option>Fixadas no desktop</option>
+              <option>Concluídas</option>
+            </select>
+          </div>
+          <span class="font-body text-body-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Exibindo 6 de 14 itens</span>
+        </section>
+
+        <!-- Notes & Checklists Grid (Dark Mode with Colored Top Headers) -->
+        <section aria-label="Grade de notas e checklists" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- Card 1: Yellow Header -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <header class="px-gutter-lg py-gutter-sm bg-note-yellow-header flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-on-note-yellow" data-design-text-token="title-md">Pauta da reunião Q4</h3>
+                  <p class="font-body text-body-sm text-on-note-yellow" data-design-text-token="body-sm">Trabalho • Hoje, 09:40</p>
+                </div>
+                <span class="material-symbols-outlined text-[18px] text-on-note-yellow" style="font-variation-settings: &#39;FILL&#39; 1;">push_pin</span>
+              </header>
+              <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAzQzB4ekaJ5HJ-4bBQH9mZTxgKqLRdZDIh8E8bHc4yc_AEc2psaMlAwgFEZuBbSDgoEVlrbJECxr_XXu6i7gq4arcVIhFZCDT_YRDxMwIuN9RgaLJ6KCIwwi7I71PKUHL5f2q5izkVsWSZWyFXG5aoE27EnpjAMOXoEmZrpk0IaRs3e9ocpgK-mwuan2g2YnXBZTS66D6BMP1W0o1vmfP2685fJ-vEUhsJdouz8IsSKB7l1KWf3niUCc_y" alt="Rascunho de interface em caderno" class="w-full h-28 object-cover rounded">
+                <p class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Validar fluxo de widgets flutuantes e revisar metas do trimestre com o time.</p>
+              </div>
+            </div>
+            <footer class="px-gutter-lg py-gutter-sm border-t border-dark-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Nota • Flutuante</span>
+              <a href="../editor-completo-escuro/EditorCompletoEscuro.html" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span data-design-text-token="label-md">Abrir</span>
+              </a>
+            </footer>
+          </article>
+
+          <!-- Card 2: Blue Header Checklist -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <header class="px-gutter-lg py-gutter-sm bg-note-blue-header flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-on-note-blue" data-design-text-token="title-md">Lançamento v1.0</h3>
+                  <p class="font-body text-body-sm text-on-note-blue" data-design-text-token="body-sm">Projetos • Vence 16/12</p>
+                </div>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-note-blue font-mono text-mono-sm text-on-note-blue tabular-nums" data-design-text-token="mono-sm">3/5</span>
+              </header>
+              <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                  <div class="h-full w-3/5 bg-note-blue-header rounded-full"></div>
+                </div>
+                <ul class="flex flex-col gap-gutter-xs pt-gutter-xs">
+                  <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface-variant line-through">
+                    <span class="material-symbols-outlined text-[16px]">check_box</span>
+                    <span data-design-text-token="body-sm">Finalizar ícones Fluent Windows 11</span>
+                  </li>
+                  <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface">
+                    <span class="material-symbols-outlined text-[16px]">check_box_outline_blank</span>
+                    <span data-design-text-token="body-sm">Revisar fluxo de backup automático</span>
+                  </li>
+                  <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface">
+                    <span class="material-symbols-outlined text-[16px]">check_box_outline_blank</span>
+                    <span data-design-text-token="body-sm">Publicar pacote instalador MSIX</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <footer class="px-gutter-lg py-gutter-sm border-t border-dark-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Checklist • Flutuante</span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">desktop_windows</span>
+                <span data-design-text-token="label-md">Fixar</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 3: Green Header Checklist -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <header class="px-gutter-lg py-gutter-sm bg-note-green-header flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-on-note-green" data-design-text-token="title-md">Rotina semanal de foco</h3>
+                  <p class="font-body text-body-sm text-on-note-green" data-design-text-token="body-sm">Pessoal • Ontem</p>
+                </div>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-note-green font-mono text-mono-sm text-on-note-green tabular-nums" data-design-text-token="mono-sm">4/6</span>
+              </header>
+              <ul class="p-gutter-lg flex flex-col gap-gutter-xs">
+                <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface-variant line-through">
+                  <span class="material-symbols-outlined text-[16px]">check_box</span>
+                  <span data-design-text-token="body-sm">Organizar pasta de downloads</span>
+                </li>
+                <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface-variant line-through">
+                  <span class="material-symbols-outlined text-[16px]">check_box</span>
+                  <span data-design-text-token="body-sm">Sincronizar backup semanal</span>
+                </li>
+                <li class="flex items-center gap-gutter-sm font-body text-body-sm text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[16px]">check_box_outline_blank</span>
+                  <span data-design-text-token="body-sm">Responder e-mails pendentes</span>
+                </li>
+              </ul>
+            </div>
+            <footer class="px-gutter-lg py-gutter-sm border-t border-dark-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Checklist • Ativo</span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span data-design-text-token="label-md">Abrir</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 4: Pink Header -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <header class="px-gutter-lg py-gutter-sm bg-note-pink-header flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-on-note-pink" data-design-text-token="title-md">Feedback do cliente</h3>
+                  <p class="font-body text-body-sm text-on-note-pink" data-design-text-token="body-sm">Trabalho • 14/12/2026</p>
+                </div>
+                <span class="material-symbols-outlined text-[18px] text-on-note-pink">star</span>
+              </header>
+              <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+                <p class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Priorizar atalho global para criar nota rápida e permitir ajuste de opacidade por widget.</p>
+                <div class="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                  <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-label-sm text-dark-on-surface">
+                    <span class="material-symbols-outlined text-[14px]">attach_file</span>
+                    <span data-design-text-token="label-sm">Briefing.pdf</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-label-sm text-dark-on-surface">
+                    <span class="material-symbols-outlined text-[14px]">attach_file</span>
+                    <span data-design-text-token="label-sm">Metricas.xlsx</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <footer class="px-gutter-lg py-gutter-sm border-t border-dark-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Nota • 2 anexos</span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span data-design-text-token="label-md">Abrir</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 5: Custom Violet Header -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              <header class="px-gutter-lg py-gutter-sm bg-note-custom-header flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-on-note-custom" data-design-text-token="title-md">Atalhos úteis do sistema</h3>
+                  <p class="font-body text-body-sm text-on-note-custom" data-design-text-token="body-sm">Projetos • 12/12/2026</p>
+                </div>
+              </header>
+              <div class="p-gutter-lg">
+                <div class="rounded bg-dark-surface-container-lowest border border-dark-outline-variant p-gutter-sm font-mono text-mono-sm text-dark-primary flex flex-col gap-1">
+                  <span data-design-text-token="mono-sm">Ctrl + Alt + N → Nova nota</span>
+                  <span data-design-text-token="mono-sm">Ctrl + Alt + C → Novo checklist</span>
+                  <span data-design-text-token="mono-sm">Ctrl + Shift + M → Ocultar tudo</span>
+                </div>
+              </div>
+            </div>
+            <footer class="px-gutter-lg py-gutter-sm border-t border-dark-outline-variant flex items-center justify-between">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Cor personalizada</span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span data-design-text-token="label-md">Abrir</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 6: Task Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Revisar contrato fornecedor</h3>
+                  <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Trabalho • Vence hoje, 17:00</p>
+                </div>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Pendente</span>
+              </header>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Conferir cláusulas de SLA e enviar confirmação assinada para o financeiro.</p>
+            </div>
+            <footer class="flex items-center justify-between pt-gutter-sm border-t border-dark-outline-variant">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Tarefa rápida</span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded text-dark-primary hover:bg-dark-surface-container-high font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span data-design-text-token="label-md">Concluir</span>
+              </button>
+            </footer>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
