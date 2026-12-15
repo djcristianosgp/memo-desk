@@ -1,0 +1,53 @@
+# .NET / Visual Studio / WPF
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+packages/
+TestResults/
+BenchmarkDotNet.Artifacts/
+publish/
+out/
+
+# Local SQLite, Logs, Backups & User Data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+logs/
+backups/
+userdata/
+
+# Installers & Build Artifacts
+*.exe
+*.msi
+*.msix
+*.appx
+installer/Output/
+dist/
+
+# Secrets & Local Config
+appsettings.Development.json
+appsettings.Local.json
+*.pfx
+*.snk
+*.key
+.env
+.env.*
+
+# OS & Temp
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.temp
+*.bak

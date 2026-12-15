@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract SemVer tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Test
+        run: |
+          dotnet restore MemoDesk.sln
+          dotnet test src/MemoDesk.Tests/MemoDesk.Tests.csproj --configuration Release --verbosity normal
+
+      - name: Publish self-contained win-x64
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Version "${{ steps.meta.outputs.version }}" -Runtime "win-x64"
+
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup 6 não encontrado no runner." }
+          & $iscc "/DMyAppVersion=${{ steps.meta.outputs.version }}" "installer\MemoDesk.iss"
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $exe = Get-Item "installer\Output\MemoDesk-Setup-x64.exe"
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Out-File -FilePath "installer\Output\checksums.sha256" -Encoding ascii
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/Output/MemoDesk-Setup-x64.exe
+            installer/Output/checksums.sha256
+          generate_release_notes: true

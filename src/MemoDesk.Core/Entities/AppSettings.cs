@@ -1,0 +1,31 @@
+using MemoDesk.Core.Enums;
+
+namespace MemoDesk.Core.Entities;
+
+public sealed class AppSettings
+{
+    public ThemePreference Theme { get; set; } = ThemePreference.Light;
+    public bool StartWithWindows { get; set; } = true;
+    public bool MinimizeToTrayOnClose { get; set; } = true;
+    public bool EnableDeadlineNotifications { get; set; } = true;
+
+    // Global Hotkeys
+    public string HotkeyNewNote { get; set; } = "Ctrl+Alt+N";
+    public string HotkeyNewChecklist { get; set; } = "Ctrl+Alt+C";
+    public string HotkeyToggleWidgets { get; set; } = "Ctrl+Shift+M";
+
+    // Backup Policy
+    public bool AutoBackupEnabled { get; set; } = true;
+    public int MaxBackupRetentionCount { get; set; } = 15;
+    public DateTime? LastBackupAtUtc { get; set; }
+
+    // Local Network Sharing
+    public int LocalSharePort { get; set; } = 5085;
+
+    // Updates
+    public bool AutoCheckUpdates { get; set; } = true;
+    public int UpdateCheckIntervalHours { get; set; } = 24;
+    public string? IgnoredUpdateVersion { get; set; }
+    public string? LastShownWhatsNewVersion { get; set; }
+    public DateTime? LastUpdateCheckUtc { get; set; }
+}

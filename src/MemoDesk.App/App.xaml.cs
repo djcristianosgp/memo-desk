@@ -1,0 +1,235 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Interop;
+using MemoDesk.App.Services;
+using MemoDesk.App.ViewModels;
+using MemoDesk.App.Views;
+using MemoDesk.Core.Interfaces;
+using MemoDesk.Infrastructure;
+using MemoDesk.Infrastructure.Paths;
+using MemoDesk.Infrastructure.Persistence;
+using MemoDesk.Network;
+using MemoDesk.Updater;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Serilog;
+using WpfApplication = System.Windows.Application;
+
+namespace MemoDesk.App;
+
+public partial class App : WpfApplication
+{
+    private IHost? _host;
+    private SingleInstanceService? _singleInstance;
+    private TrayIconService? _trayIcon;
+    private GlobalHotkeyService? _hotkeys;
+    private MainWindow? _mainWindow;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        _singleInstance = new SingleInstanceService();
+        if (!_singleInstance.TryAcquirePrimary())
+        {
+            SingleInstanceService.SignalExistingInstance("SHOW_CENTRAL");
+            Shutdown();
+            return;
+        }
+
+        var paths = new LocalAppPaths();
+        paths.EnsureCreated();
+
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.File(
+                Path.Combine(paths.LogsDirectory, "memodesk-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14)
+            .CreateLogger();
+
+        var splash = new SplashWindow();
+        splash.Show();
+
+        try
+        {
+            _host = Host.CreateDefaultBuilder(e.Args)
+                .UseSerilog()
+                .ConfigureServices(services =>
+                {
+                    services.AddMemoDeskInfrastructure();
+                    services.AddMemoDeskNetwork();
+                    services.AddMemoDeskUpdater();
+
+                    services.AddSingleton<ThemeService>();
+                    services.AddSingleton<StartupService>();
+                    services.AddSingleton<TrayIconService>();
+                    services.AddSingleton<GlobalHotkeyService>();
+                    services.AddSingleton<IWidgetManagerService, WidgetManagerService>();
+
+                    services.AddSingleton<MainViewModel>();
+                    services.AddSingleton<MainWindow>();
+                })
+                .Build();
+
+            await _host.StartAsync();
+
+            var sp = _host.Services;
+            splash.SetStatus("Carregando configurações...");
+            var settingsService = sp.GetRequiredService<ISettingsService>();
+            var settings = await settingsService.LoadAsync();
+
+            var themeService = sp.GetRequiredService<ThemeService>();
+            themeService.ApplyTheme(settings.Theme);
+
+            splash.SetStatus("Verificando banco de dados...");
+            var dbInit = sp.GetRequiredService<DatabaseInitializer>();
+            await dbInit.InitializeAsync();
+
+            splash.SetStatus("Restaurando widgets...");
+            var mainVm = sp.GetRequiredService<MainViewModel>();
+            await mainVm.InitializeAsync();
+
+            _mainWindow = sp.GetRequiredService<MainWindow>();
+            var widgetManager = sp.GetRequiredService<IWidgetManagerService>();
+            await widgetManager.RestoreOpenWidgetsAsync();
+
+            var shareServer = sp.GetRequiredService<ILocalShareServer>();
+            try { await shareServer.EnsureStateAsync(); } catch (Exception ex) { Log.Warning(ex, "LAN share server não iniciado."); }
+
+            InitializeTrayAndHotkeys(sp, mainVm, widgetManager, settings);
+
+            _singleInstance.StartListening(cmd =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    if (cmd == "SHOW_CENTRAL") ShowMainWindow();
+                });
+            });
+
+            splash.Close();
+
+            var startMinimized = e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
+            if (!startMinimized)
+            {
+                ShowMainWindow();
+            }
+
+            await CheckWhatsNewAsync(sp, settingsService);
+            _ = CheckUpdatesInBackgroundAsync(sp, settingsService);
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Erro crítico na inicialização do MemoDesk.");
+            splash.Close();
+            System.Windows.MessageBox.Show(
+                $"Não foi possível iniciar o MemoDesk:\n{ex.Message}",
+                "Erro de Inicialização — MemoDesk",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private void InitializeTrayAndHotkeys(
+        IServiceProvider sp,
+        MainViewModel mainVm,
+        IWidgetManagerService widgetManager,
+        Core.Entities.AppSettings settings)
+    {
+        _trayIcon = sp.GetRequiredService<TrayIconService>();
+        _trayIcon.OpenCentralRequested += () => Dispatcher.Invoke(ShowMainWindow);
+        _trayIcon.NewNoteRequested += () => Dispatcher.InvokeAsync(() => mainVm.CreateQuickNoteAsync());
+        _trayIcon.NewChecklistRequested += () => Dispatcher.InvokeAsync(() => mainVm.CreateChecklistAsync());
+        _trayIcon.RestoreWidgetsRequested += () => Dispatcher.InvokeAsync(() => widgetManager.RestoreOpenWidgetsAsync());
+        _trayIcon.HideWidgetsRequested += () => Dispatcher.Invoke(() => widgetManager.ToggleAllWidgetsVisibility());
+        _trayIcon.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
+        _trayIcon.Initialize();
+
+        _hotkeys = sp.GetRequiredService<GlobalHotkeyService>();
+        var helper = new WindowInteropHelper(_mainWindow!);
+        var hwnd = helper.EnsureHandle();
+        _hotkeys.Initialize(hwnd);
+        _hotkeys.RegisterAll(
+            settings.HotkeyNewNote, () => Dispatcher.InvokeAsync(() => mainVm.CreateQuickNoteAsync()),
+            settings.HotkeyNewChecklist, () => Dispatcher.InvokeAsync(() => mainVm.CreateChecklistAsync()),
+            settings.HotkeyToggleWidgets, () => Dispatcher.Invoke(() => widgetManager.ToggleAllWidgetsVisibility()));
+    }
+
+    private void ShowMainWindow()
+    {
+        if (_mainWindow is null) return;
+        if (!_mainWindow.IsVisible) _mainWindow.Show();
+        if (_mainWindow.WindowState == WindowState.Minimized)
+            _mainWindow.WindowState = WindowState.Normal;
+        _mainWindow.Activate();
+    }
+
+    private async Task CheckWhatsNewAsync(IServiceProvider sp, ISettingsService settingsService)
+    {
+        var updater = sp.GetRequiredService<IUpdateService>();
+        var current = updater.CurrentVersion;
+        if (settingsService.Current.LastShownWhatsNewVersion == current) return;
+
+        var changelogPath = Path.Combine(AppContext.BaseDirectory, "CHANGELOG.md");
+        if (!File.Exists(changelogPath)) return;
+
+        var md = await File.ReadAllTextAsync(changelogPath);
+        var entry = ChangelogParser.ParseVersion(md, current);
+        if (entry is not null)
+        {
+            var win = new WhatsNewWindow(entry);
+            win.Show();
+        }
+
+        settingsService.Current.LastShownWhatsNewVersion = current;
+        await settingsService.SaveAsync(settingsService.Current);
+    }
+
+    private async Task CheckUpdatesInBackgroundAsync(IServiceProvider sp, ISettingsService settingsService)
+    {
+        if (!settingsService.Current.AutoCheckUpdates) return;
+        var lastCheck = settingsService.Current.LastUpdateCheckUtc;
+        if (lastCheck.HasValue && DateTime.UtcNow - lastCheck.Value < TimeSpan.FromHours(settingsService.Current.UpdateCheckIntervalHours))
+            return;
+
+        var updater = sp.GetRequiredService<IUpdateService>();
+        var res = await updater.CheckForUpdatesAsync();
+        settingsService.Current.LastUpdateCheckUtc = DateTime.UtcNow;
+        await settingsService.SaveAsync(settingsService.Current);
+
+        if (res.UpdateAvailable && res.LatestVersion != settingsService.Current.IgnoredUpdateVersion)
+        {
+            _trayIcon?.ShowBalloon(
+                "Atualização disponível",
+                $"MemoDesk v{res.LatestVersion} está disponível nas Configurações.");
+        }
+    }
+
+    private void ExitApplication()
+    {
+        if (_host is not null)
+        {
+            var widgetManager = _host.Services.GetRequiredService<IWidgetManagerService>();
+            widgetManager.CloseAllWindowsForShutdown();
+        }
+        _mainWindow?.AllowShutdown();
+        _mainWindow?.Close();
+        Shutdown();
+    }
+
+    protected override async void OnExit(ExitEventArgs e)
+    {
+        _hotkeys?.Dispose();
+        _trayIcon?.Dispose();
+        _singleInstance?.Dispose();
+
+        if (_host is not null)
+        {
+            await _host.StopAsync(TimeSpan.FromSeconds(3));
+            _host.Dispose();
+        }
+        Log.CloseAndFlush();
+        base.OnExit(e);
+    }
+}

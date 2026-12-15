@@ -1,0 +1,508 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MemoDesk.App.Services;
+using MemoDesk.Core.Entities;
+using MemoDesk.Core.Enums;
+using MemoDesk.Core.Interfaces;
+using MemoDesk.Core.Models;
+using MemoDesk.Network;
+using WpfApplication = System.Windows.Application;
+
+namespace MemoDesk.App.ViewModels;
+
+public enum NavSection
+{
+    Overview,
+    AllNotes,
+    Tasks,
+    Checklists,
+    Favorites,
+    Archived,
+    Shared,
+    Category,
+    Settings
+}
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly IMemoRepository _memoRepo;
+    private readonly ICategoryRepository _categoryRepo;
+    private readonly ISettingsService _settingsService;
+    private readonly IBackupService _backupService;
+    private readonly ILocalShareServer _shareServer;
+    private readonly IUpdateService _updateService;
+    private readonly IWidgetManagerService _widgetManager;
+    private readonly INoteSyncBus _syncBus;
+    private readonly ThemeService _themeService;
+    private readonly StartupService _startupService;
+    private readonly IAppPaths _paths;
+
+    [ObservableProperty] private NavSection _currentSection = NavSection.Overview;
+    [ObservableProperty] private Guid? _selectedCategoryFilterId;
+    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] private int _selectedTypeFilterIndex; // 0=Todos, 1=Notas, 2=Checklists, 3=Tarefas
+    [ObservableProperty] private int _selectedStatusFilterIndex; // 0=Ativas, 1=Fixadas no desktop, 2=Concluídas
+    [ObservableProperty] private bool _sortByCreatedDesc;
+    [ObservableProperty] private bool _isListView;
+
+    // KPIs
+    [ObservableProperty] private int _pendingTasksCount;
+    [ObservableProperty] private int _completedTasksCount;
+    [ObservableProperty] private int _openWidgetsCount;
+    [ObservableProperty] private int _totalActiveNotesCount;
+    [ObservableProperty] private int _checklistsCount;
+    [ObservableProperty] private int _favoritesCount;
+    [ObservableProperty] private int _archivedCount;
+    [ObservableProperty] private int _sharedCount;
+    [ObservableProperty] private string _itemsCountLabel = "Exibindo 0 itens";
+
+    // Settings
+    [ObservableProperty] private ThemePreference _themePreference;
+    [ObservableProperty] private bool _startWithWindows;
+    [ObservableProperty] private bool _minimizeToTrayOnClose;
+    [ObservableProperty] private bool _enableDeadlineNotifications;
+    [ObservableProperty] private string _hotkeyNewNote = "Ctrl+Alt+N";
+    [ObservableProperty] private string _hotkeyNewChecklist = "Ctrl+Alt+C";
+    [ObservableProperty] private string _hotkeyToggleWidgets = "Ctrl+Shift+M";
+    [ObservableProperty] private int _localSharePort = 5085;
+    [ObservableProperty] private string _lastBackupLabel = "Nenhum backup registrado";
+    [ObservableProperty] private string _dataFolderPath = string.Empty;
+    [ObservableProperty] private string _updateStatusMessage = "Versão atual instalada";
+    [ObservableProperty] private string _newCategoryName = string.Empty;
+    [ObservableProperty] private string _shareServerStatusText = "Servidor local inativo";
+
+    public ObservableCollection<MemoItem> Items { get; } = [];
+    public ObservableCollection<CategoryItemViewModel> Categories { get; } = [];
+    public ObservableCollection<ConnectedPeerInfo> ConnectedPeers { get; } = [];
+
+    public bool IsSettingsView => CurrentSection == NavSection.Settings;
+    public bool IsSharedView => CurrentSection == NavSection.Shared;
+    public bool IsContentListView => !IsSettingsView;
+    public string AppVersion => _updateService.CurrentVersion;
+
+    public MainViewModel(
+        IMemoRepository memoRepo,
+        ICategoryRepository categoryRepo,
+        ISettingsService settingsService,
+        IBackupService backupService,
+        ILocalShareServer shareServer,
+        IUpdateService updateService,
+        IWidgetManagerService widgetManager,
+        INoteSyncBus syncBus,
+        ThemeService themeService,
+        StartupService startupService,
+        IAppPaths paths)
+    {
+        _memoRepo = memoRepo;
+        _categoryRepo = categoryRepo;
+        _settingsService = settingsService;
+        _backupService = backupService;
+        _shareServer = shareServer;
+        _updateService = updateService;
+        _widgetManager = widgetManager;
+        _syncBus = syncBus;
+        _themeService = themeService;
+        _startupService = startupService;
+        _paths = paths;
+
+        _syncBus.NoteChanged += (_, _) =>
+            WpfApplication.Current?.Dispatcher.InvokeAsync(() => RefreshDataAsync());
+    }
+
+    public async Task InitializeAsync()
+    {
+        var s = _settingsService.Current;
+        ThemePreference = s.Theme;
+        StartWithWindows = s.StartWithWindows;
+        MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
+        EnableDeadlineNotifications = s.EnableDeadlineNotifications;
+        HotkeyNewNote = s.HotkeyNewNote;
+        HotkeyNewChecklist = s.HotkeyNewChecklist;
+        HotkeyToggleWidgets = s.HotkeyToggleWidgets;
+        LocalSharePort = s.LocalSharePort;
+        DataFolderPath = _paths.RootDirectory;
+        LastBackupLabel = s.LastBackupAtUtc.HasValue
+            ? $"Último backup: {s.LastBackupAtUtc.Value.ToLocalTime():dd/MM/yyyy HH:mm}"
+            : "Nenhum backup registrado ainda";
+
+        await RefreshDataAsync();
+    }
+
+    partial void OnSearchTextChanged(string value) => _ = RefreshItemsAsync();
+    partial void OnSelectedTypeFilterIndexChanged(int value) => _ = RefreshItemsAsync();
+    partial void OnSelectedStatusFilterIndexChanged(int value) => _ = RefreshItemsAsync();
+    partial void OnSortByCreatedDescChanged(bool value) => _ = RefreshItemsAsync();
+
+    [RelayCommand]
+    public async Task RefreshDataAsync()
+    {
+        await RefreshStatsAndCategoriesAsync();
+        await RefreshItemsAsync();
+        RefreshShareStatus();
+    }
+
+    private async Task RefreshStatsAndCategoriesAsync()
+    {
+        var stats = await _memoRepo.GetDashboardStatsAsync();
+        TotalActiveNotesCount = stats.TotalActiveNotes;
+        PendingTasksCount = stats.PendingTasksCount;
+        CompletedTasksCount = stats.CompletedTasksCount;
+        OpenWidgetsCount = stats.OpenWidgetsCount;
+        ChecklistsCount = stats.ChecklistsCount;
+        FavoritesCount = stats.FavoritesCount;
+        ArchivedCount = stats.ArchivedCount;
+        SharedCount = stats.SharedCount;
+
+        var cats = await _categoryRepo.GetAllAsync();
+        var counts = await _categoryRepo.GetActiveCountsAsync();
+        Categories.Clear();
+        foreach (var cat in cats)
+        {
+            counts.TryGetValue(cat.Id, out var cnt);
+            Categories.Add(new CategoryItemViewModel(cat.Id, cat.Name, cat.ColorHex, cnt));
+        }
+    }
+
+    private async Task RefreshItemsAsync()
+    {
+        if (CurrentSection == NavSection.Settings) return;
+
+        var filter = BuildFilter();
+        var list = await _memoRepo.QueryAsync(filter);
+
+        Items.Clear();
+        foreach (var item in list)
+            Items.Add(item);
+
+        ItemsCountLabel = $"Exibindo {Items.Count} de {TotalActiveNotesCount} itens";
+    }
+
+    private MemoQueryFilter BuildFilter()
+    {
+        MemoItemType? typeFilter = CurrentSection switch
+        {
+            NavSection.Tasks => MemoItemType.Task,
+            NavSection.Checklists => MemoItemType.Checklist,
+            _ => SelectedTypeFilterIndex switch
+            {
+                1 => MemoItemType.Note,
+                2 => MemoItemType.Checklist,
+                3 => MemoItemType.Task,
+                _ => null
+            }
+        };
+
+        bool? archived = CurrentSection == NavSection.Archived ? true : false;
+        bool? favorite = CurrentSection == NavSection.Favorites ? true : null;
+        bool? shared = CurrentSection == NavSection.Shared ? true : null;
+        Guid? catId = CurrentSection == NavSection.Category
+            ? SelectedCategoryFilterId
+            : null;
+
+        bool? widgetOpen = SelectedStatusFilterIndex == 1 ? true : null;
+        MemoTaskStatus? taskStatus = SelectedStatusFilterIndex == 2 ? MemoTaskStatus.Completed : null;
+
+        return new MemoQueryFilter
+        {
+            SearchText = SearchText,
+            Type = typeFilter,
+            CategoryId = catId,
+            IsFavorite = favorite,
+            IsArchived = archived,
+            IsDeleted = false,
+            IsWidgetOpen = widgetOpen,
+            IsShared = shared,
+            TaskStatus = taskStatus,
+            SortByCreatedDesc = SortByCreatedDesc
+        };
+    }
+
+    [RelayCommand]
+    private async Task NavigateAsync(string sectionName)
+    {
+        if (Enum.TryParse<NavSection>(sectionName, out var sec))
+        {
+            CurrentSection = sec;
+            SelectedCategoryFilterId = null;
+            OnPropertyChanged(nameof(IsSettingsView));
+            OnPropertyChanged(nameof(IsSharedView));
+            OnPropertyChanged(nameof(IsContentListView));
+            await RefreshDataAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectCategoryAsync(Guid categoryId)
+    {
+        CurrentSection = NavSection.Category;
+        SelectedCategoryFilterId = categoryId;
+        OnPropertyChanged(nameof(IsSettingsView));
+        OnPropertyChanged(nameof(IsSharedView));
+        OnPropertyChanged(nameof(IsContentListView));
+        await RefreshItemsAsync();
+    }
+
+    [RelayCommand]
+    public async Task CreateQuickNoteAsync()
+    {
+        var scheme = NoteColorPalette.GetScheme(NoteColorPreset.Yellow);
+        var created = await _memoRepo.CreateAsync(new MemoItem
+        {
+            Type = MemoItemType.Note,
+            Title = "Nova nota",
+            ColorPreset = scheme.Preset,
+            BackgroundHex = scheme.BackgroundHex,
+            HeaderHex = scheme.HeaderHex,
+            TextHex = scheme.TextHex,
+            IsWidgetOpen = true
+        });
+        _syncBus.Publish(created.Id, NoteChangeKind.Created);
+        await _widgetManager.OpenOrFocusWidgetAsync(created.Id);
+    }
+
+    [RelayCommand]
+    public async Task CreateChecklistAsync()
+    {
+        var scheme = NoteColorPalette.GetScheme(NoteColorPreset.Green);
+        var created = await _memoRepo.CreateAsync(new MemoItem
+        {
+            Type = MemoItemType.Checklist,
+            Title = "Novo checklist",
+            ColorPreset = scheme.Preset,
+            BackgroundHex = scheme.BackgroundHex,
+            HeaderHex = scheme.HeaderHex,
+            TextHex = scheme.TextHex,
+            IsWidgetOpen = true,
+            ChecklistItems =
+            [
+                new ChecklistItem { Text = "Primeiro item", SortOrder = 1 }
+            ]
+        });
+        _syncBus.Publish(created.Id, NoteChangeKind.Created);
+        await _widgetManager.OpenOrFocusWidgetAsync(created.Id);
+    }
+
+    [RelayCommand]
+    public async Task CreateTaskAsync()
+    {
+        var scheme = NoteColorPalette.GetScheme(NoteColorPreset.Blue);
+        var created = await _memoRepo.CreateAsync(new MemoItem
+        {
+            Type = MemoItemType.Task,
+            Title = "Nova tarefa",
+            Priority = TaskPriority.Normal,
+            TaskStatus = MemoTaskStatus.Pending,
+            DueDateUtc = DateTime.UtcNow.AddDays(1),
+            ColorPreset = scheme.Preset,
+            BackgroundHex = scheme.BackgroundHex,
+            HeaderHex = scheme.HeaderHex,
+            TextHex = scheme.TextHex
+        });
+        _syncBus.Publish(created.Id, NoteChangeKind.Created);
+        _widgetManager.OpenFullEditor(created.Id);
+    }
+
+    [RelayCommand]
+    private async Task OpenAsWidgetAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        await _widgetManager.OpenOrFocusWidgetAsync(item.Id);
+    }
+
+    [RelayCommand]
+    private void OpenInEditor(MemoItem? item)
+    {
+        if (item is null) return;
+        _widgetManager.OpenFullEditor(item.Id);
+    }
+
+    [RelayCommand]
+    private async Task ToggleFavoriteAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        item.IsFavorite = !item.IsFavorite;
+        await _memoRepo.UpdateAsync(item, checkConcurrency: false);
+        _syncBus.Publish(item.Id, NoteChangeKind.Updated);
+    }
+
+    [RelayCommand]
+    private async Task ToggleArchiveAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        item.IsArchived = !item.IsArchived;
+        if (item.IsArchived) item.IsWidgetOpen = false;
+        await _memoRepo.UpdateAsync(item, checkConcurrency: false);
+        if (item.IsArchived) await _widgetManager.CloseWidgetAsync(item.Id);
+        _syncBus.Publish(item.Id, NoteChangeKind.Updated);
+    }
+
+    [RelayCommand]
+    private async Task CompleteTaskAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        item.TaskStatus = MemoTaskStatus.Completed;
+        item.CompletedAtUtc = DateTime.UtcNow;
+        await _memoRepo.UpdateAsync(item, checkConcurrency: false);
+        _syncBus.Publish(item.Id, NoteChangeKind.Updated);
+    }
+
+    [RelayCommand]
+    private async Task DeleteItemAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        var confirm = System.Windows.MessageBox.Show(
+            $"Deseja excluir \"{item.Title}\"?",
+            "Confirmar exclusão — MemoDesk",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        await _widgetManager.CloseWidgetAsync(item.Id);
+        await _memoRepo.SoftDeleteAsync(item.Id);
+        _syncBus.Publish(item.Id, NoteChangeKind.Deleted);
+    }
+
+    [RelayCommand]
+    private async Task AddCategoryAsync()
+    {
+        var name = NewCategoryName.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        await _categoryRepo.CreateAsync(new Category
+        {
+            Name = name,
+            ColorHex = "#DDD6FE",
+            SortOrder = Categories.Count + 1
+        });
+        NewCategoryName = string.Empty;
+        await RefreshStatsAndCategoriesAsync();
+    }
+
+    [RelayCommand]
+    private async Task SetThemeAsync(ThemePreference pref)
+    {
+        ThemePreference = pref;
+        _themeService.ApplyTheme(pref);
+        await SaveSettingsAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleQuickThemeAsync()
+    {
+        var next = _themeService.IsDarkActive ? ThemePreference.Light : ThemePreference.Dark;
+        await SetThemeAsync(next);
+    }
+
+    [RelayCommand]
+    public async Task SaveSettingsAsync()
+    {
+        var s = _settingsService.Current;
+        s.Theme = ThemePreference;
+        s.StartWithWindows = StartWithWindows;
+        s.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
+        s.EnableDeadlineNotifications = EnableDeadlineNotifications;
+        s.HotkeyNewNote = HotkeyNewNote;
+        s.HotkeyNewChecklist = HotkeyNewChecklist;
+        s.HotkeyToggleWidgets = HotkeyToggleWidgets;
+        s.LocalSharePort = LocalSharePort;
+        await _settingsService.SaveAsync(s);
+        _startupService.SetStartWithWindows(StartWithWindows);
+    }
+
+    [RelayCommand]
+    private async Task BackupNowAsync()
+    {
+        var path = await _backupService.CreateBackupAsync("manual");
+        LastBackupLabel = $"Último backup: {DateTime.Now:dd/MM/yyyy HH:mm}";
+        System.Windows.MessageBox.Show(
+            $"Backup criado com sucesso em:\n{path}",
+            "Backup — MemoDesk",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    [RelayCommand]
+    private async Task RestoreBackupAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Selecionar arquivo de backup",
+            InitialDirectory = _paths.BackupsDirectory,
+            Filter = "Banco SQLite (*.db)|*.db"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var confirm = System.Windows.MessageBox.Show(
+            "Restaurar este backup substituirá os dados atuais. Deseja continuar?",
+            "Restaurar backup — MemoDesk",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        await _backupService.RestoreBackupAsync(dialog.FileName);
+        await RefreshDataAsync();
+        await _widgetManager.RestoreOpenWidgetsAsync();
+    }
+
+    [RelayCommand]
+    private async Task StopSharingNoteAsync(MemoItem? item)
+    {
+        if (item is null) return;
+        item.IsShared = false;
+        item.ShareToken = null;
+        await _memoRepo.UpdateAsync(item, checkConcurrency: false);
+        await _shareServer.EnsureStateAsync();
+        _syncBus.Publish(item.Id, NoteChangeKind.ShareStateChanged);
+    }
+
+    [RelayCommand]
+    private async Task CheckUpdatesAsync()
+    {
+        UpdateStatusMessage = "Verificando atualizações...";
+        var res = await _updateService.CheckForUpdatesAsync();
+        if (!res.UpdateAvailable)
+        {
+            UpdateStatusMessage = $"Você já está na versão mais recente (v{res.CurrentVersion}).";
+            return;
+        }
+
+        UpdateStatusMessage = $"Nova versão disponível: v{res.LatestVersion}";
+        var confirm = System.Windows.MessageBox.Show(
+            $"Uma nova versão do MemoDesk está disponível.\n\n" +
+            $"Versão instalada: v{res.CurrentVersion}\n" +
+            $"Nova versão: v{res.LatestVersion}\n\n" +
+            "Deseja baixar e atualizar agora?",
+            "Atualização disponível — MemoDesk",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (confirm != MessageBoxResult.Yes) return;
+
+        try
+        {
+            UpdateStatusMessage = "Baixando e validando SHA-256...";
+            var installerPath = await _updateService.DownloadAndVerifyInstallerAsync(res);
+            var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "MemoDesk.App.exe");
+            _updateService.LaunchExternalUpdaterAndExit(installerPath, exePath);
+            WpfApplication.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusMessage = $"Falha na atualização: {ex.Message}";
+        }
+    }
+
+    private void RefreshShareStatus()
+    {
+        ShareServerStatusText = _shareServer.IsRunning
+            ? $"Servidor local ativo em http://{_shareServer.LocalIpAddress}:{_shareServer.Port}"
+            : "Servidor local inativo (nenhuma nota compartilhada)";
+
+        ConnectedPeers.Clear();
+        foreach (var peer in _shareServer.GetConnectedPeers())
+            ConnectedPeers.Add(peer);
+    }
+}
+
+public sealed record CategoryItemViewModel(Guid Id, string Name, string ColorHex, int Count);
