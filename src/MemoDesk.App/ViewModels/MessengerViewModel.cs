@@ -49,6 +49,9 @@ public sealed partial class MessengerViewModel : ObservableObject
     [ObservableProperty] private string _messageDraft = string.Empty;
     [ObservableProperty] private bool _showContactsManager;
     [ObservableProperty] private bool _showMembersPanel;
+    [ObservableProperty] private bool _isAttachMenuOpen;
+    [ObservableProperty] private bool _isSearchBarOpen;
+    [ObservableProperty] private bool _isHeaderMenuOpen;
     [ObservableProperty] private string? _typingIndicatorText;
     [ObservableProperty] private string _newGroupName = string.Empty;
     [ObservableProperty] private bool _newGroupIsChannel;
@@ -473,6 +476,7 @@ public sealed partial class MessengerViewModel : ObservableObject
     [RelayCommand]
     private async Task SendFileAsync()
     {
+        IsAttachMenuOpen = false;
         if (SelectedConversation is null) return;
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
@@ -502,6 +506,7 @@ public sealed partial class MessengerViewModel : ObservableObject
     [RelayCommand]
     private async Task ShareSelectedNoteAsync()
     {
+        IsAttachMenuOpen = false;
         if (SelectedConversation is null || SelectedNoteToShare is null) return;
         var msg = await _messenger.SendNoteShareMessageAsync(SelectedConversation.Id, SelectedNoteToShare, SelectedNoteShareMode);
         if (Messages.All(m => m.Id != msg.Id))
@@ -512,6 +517,7 @@ public sealed partial class MessengerViewModel : ObservableObject
     [RelayCommand]
     private async Task ShareSelectedChecklistAsync()
     {
+        IsAttachMenuOpen = false;
         if (SelectedConversation is null || SelectedChecklistToShare is null) return;
         var msg = await _messenger.SendChecklistShareMessageAsync(SelectedConversation.Id, SelectedChecklistToShare, SelectedNoteShareMode);
         if (Messages.All(m => m.Id != msg.Id))
@@ -522,6 +528,7 @@ public sealed partial class MessengerViewModel : ObservableObject
     [RelayCommand]
     private async Task ShareSelectedTaskAsync()
     {
+        IsAttachMenuOpen = false;
         if (SelectedConversation is null || SelectedTaskToShare is null) return;
         var msg = await _messenger.SendTaskShareMessageAsync(SelectedConversation.Id, SelectedTaskToShare, SelectedConversation.Title);
         if (Messages.All(m => m.Id != msg.Id))
@@ -575,6 +582,15 @@ public sealed partial class MessengerViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleCreateGroup() => IsCreatingGroup = !IsCreatingGroup;
+
+    [RelayCommand]
+    private void ToggleAttachMenu() => IsAttachMenuOpen = !IsAttachMenuOpen;
+
+    [RelayCommand]
+    private void ToggleSearchBar() => IsSearchBarOpen = !IsSearchBarOpen;
+
+    [RelayCommand]
+    private void ToggleHeaderMenu() => IsHeaderMenuOpen = !IsHeaderMenuOpen;
 
     [RelayCommand]
     private void ToggleContactsManager() => ShowContactsManager = !ShowContactsManager;
