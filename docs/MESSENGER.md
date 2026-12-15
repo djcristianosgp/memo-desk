@@ -23,5 +23,7 @@ Implementada em `MemoDesk.Core.Security.E2eeCrypto`:
 ---
 
 ## 3. Recursos e Rastreabilidade
-- **Tipos de mensagem**: Texto, Arquivos (salvos em `%LOCALAPPDATA%\MemoDesk\Attachments\Chat\`) e Notas Compartilhadas (com importação direta para a Central/Widget).
+- **Tipos de mensagem**: Texto, Arquivos (salvos em `%LOCALAPPDATA%\MemoDesk\Attachments\Chat\`) e Notas Compartilhadas (com permissão `Somente leitura` ou `Leitura e escrita` e revogação pelo remetente).
+- **Regra estrita de privacidade**: Notas privadas nunca são expostas nem listadas na rede; outro usuário só visualiza ou edita uma nota quando ela é explicitamente compartilhada com ele e enquanto o acesso não for revogado.
+- **Presença e Perfil**: Status `Online`, `Ausente` (automático ao bloquear o Windows), `Ocupado` (silencia notificações) e `Offline` (somente quando o app está fechado), além de foto de perfil.
 - **Datas e horas**: Registro persistido em SQLite (`ChatMessages`) com `SentAtUtc` (envio) e `ReceivedAtUtc` (confirmação de entrega retornada pelo destinatário em `DeliveryAckDto`).

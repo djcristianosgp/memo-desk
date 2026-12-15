@@ -6,6 +6,7 @@ public sealed class AppSettings
 {
     public bool HasCompletedInitialSetup { get; set; }
     public string UserName { get; set; } = Environment.UserName;
+    public string? UserAvatarBase64 { get; set; }
     public string? NotesPasswordHash { get; set; }
 
     public ThemePreference Theme { get; set; } = ThemePreference.Light;

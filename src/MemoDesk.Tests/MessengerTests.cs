@@ -126,5 +126,71 @@ public sealed class MessengerTests : IAsyncLifetime
         var bobGroupMsgs = await bobChat.GetMessagesAsync(group.Id);
         Assert.Single(bobGroupMsgs);
         Assert.Equal("Bem-vindos ao grupo!", bobGroupMsgs[0].TextContent);
+
+        // 5. Note share permissions (ReadOnly vs ReadWrite) and Revocation
+        await bob.TryConnectManualPeerAsync("127.0.0.1", alice.ListeningPort);
+        var bobDirectConvId = bobConvs[0].Id;
+
+        var aliceMemoRepo = _aliceSp.GetRequiredService<IMemoRepository>();
+        var editableNote = await aliceMemoRepo.CreateAsync(new MemoItem
+        {
+            Title = "Nota Colaborativa",
+            PlainTextContent = "Texto inicial"
+        });
+
+        // ReadOnly share rejects remote edit
+        await alice.SendNoteShareMessageAsync(conv.Id, editableNote, ShareAccessMode.ReadOnly);
+        var bobMsgsAfterRo = await bobChat.GetMessagesAsync(bobDirectConvId);
+        var bobRoShare = bobMsgsAfterRo.Last(m => m.Kind == ChatMessageKind.NoteShare);
+        Assert.False(await bob.SendSharedNoteEditAsync(bobRoShare, "Hack", "Nao pode"));
+
+        // ReadWrite share allows remote edit on Alice's note
+        var rwShareMsg = await alice.SendNoteShareMessageAsync(conv.Id, editableNote, ShareAccessMode.ReadWrite);
+        var bobMsgsAfterRw = await bobChat.GetMessagesAsync(bobDirectConvId);
+        var bobRwShare = bobMsgsAfterRw.Last(m => m.Kind == ChatMessageKind.NoteShare);
+        Assert.True(await bob.SendSharedNoteEditAsync(bobRwShare, "Nota Editada por Bob", "Texto atualizado"));
+
+        var updatedAliceNote = await aliceMemoRepo.GetByIdAsync(editableNote.Id);
+        Assert.Equal("Nota Editada por Bob", updatedAliceNote!.Title);
+        Assert.Equal("Texto atualizado", updatedAliceNote.PlainTextContent);
+
+        // Revoke access blocks further edits and marks Bob's message as revoked
+        await alice.RevokeNoteShareAsync(rwShareMsg);
+        var bobMsgsAfterRevoke = await bobChat.GetMessagesAsync(bobDirectConvId);
+        var bobRevokedMsg = bobMsgsAfterRevoke.First(m => m.Id == rwShareMsg.Id);
+        Assert.True(bobRevokedMsg.IsShareRevoked);
+        Assert.False(await bob.SendSharedNoteEditAsync(bobRwShare, "Depois Revogar", "Bloqueado"));
+        // Verify presence status rules (cannot manually set Offline; Busy/Away allowed)
+        alice.SetPresence(UserPresenceStatus.Busy);
+        Assert.Equal(UserPresenceStatus.Busy, alice.CurrentPresence);
+        alice.SetPresence(UserPresenceStatus.Offline);
+        Assert.Equal(UserPresenceStatus.Busy, alice.CurrentPresence);
+        alice.SetPresence(UserPresenceStatus.Online);
+        Assert.Equal(UserPresenceStatus.Online, alice.CurrentPresence);
+        Assert.NotEmpty(alice.GetAllKnownPeers());
+
+        // Security rule: unshared private note cannot be modified or accessed by peer
+        var privateNote = await aliceMemoRepo.CreateAsync(new MemoItem
+        {
+            Title = "Nota Privada",
+            PlainTextContent = "Segredo exclusivo da Alice",
+            IsShared = false
+        });
+        var forgedShareMsg = new ChatMessage
+        {
+            Id = Guid.NewGuid(),
+            ConversationId = bobDirectConvId,
+            SenderPeerId = alice.LocalPeerId,
+            SenderName = "Alice",
+            IsOutgoing = false,
+            Kind = ChatMessageKind.NoteShare,
+            SharedNoteId = privateNote.Id,
+            SharedNoteMode = ShareAccessMode.ReadWrite,
+            IsShareRevoked = false
+        };
+        Assert.False(await bob.SendSharedNoteEditAsync(forgedShareMsg, "Invadido", "Alterado"));
+        var untouched = await aliceMemoRepo.GetByIdAsync(privateNote.Id);
+        Assert.Equal("Nota Privada", untouched!.Title);
+        Assert.Equal("Segredo exclusivo da Alice", untouched.PlainTextContent);
     }
 }

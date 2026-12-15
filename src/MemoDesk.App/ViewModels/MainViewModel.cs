@@ -40,6 +40,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ThemeService _themeService;
     private readonly StartupService _startupService;
     private readonly IAppPaths _paths;
+    private readonly IP2pMessengerService _p2pMessenger;
 
     [ObservableProperty] private NavSection _currentSection = NavSection.Overview;
     [ObservableProperty] private Guid? _selectedCategoryFilterId;
@@ -62,7 +63,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     // Settings
     [ObservableProperty] private string _userName = string.Empty;
+    [ObservableProperty] private string? _userAvatarBase64;
+    [ObservableProperty] private UserPresenceStatus _currentPresence = UserPresenceStatus.Online;
     [ObservableProperty] private ThemePreference _themePreference;
+
+    public IReadOnlyList<PresenceChoice> PresenceChoices { get; } =
+    [
+        new(UserPresenceStatus.Online, "Online", "#15803D"),
+        new(UserPresenceStatus.Away, "Ausente", "#B45309"),
+        new(UserPresenceStatus.Busy, "Ocupado", "#BA1A1A")
+    ];
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private bool _minimizeToTrayOnClose;
     [ObservableProperty] private bool _enableDeadlineNotifications;
@@ -103,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
         ThemeService themeService,
         StartupService startupService,
         IAppPaths paths,
+        IP2pMessengerService p2pMessenger,
         MessengerViewModel messenger)
     {
         _memoRepo = memoRepo;
@@ -116,6 +127,7 @@ public sealed partial class MainViewModel : ObservableObject
         _themeService = themeService;
         _startupService = startupService;
         _paths = paths;
+        _p2pMessenger = p2pMessenger;
         Messenger = messenger;
 
         _syncBus.NoteChanged += (_, _) =>
@@ -126,6 +138,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var s = _settingsService.Current;
         UserName = s.UserName;
+        UserAvatarBase64 = s.UserAvatarBase64;
+        CurrentPresence = _p2pMessenger.CurrentPresence;
         ThemePreference = s.Theme;
         StartWithWindows = s.StartWithWindows;
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
@@ -141,6 +155,42 @@ public sealed partial class MainViewModel : ObservableObject
 
         await RefreshDataAsync();
         await Messenger.InitializeAsync();
+    }
+
+    partial void OnCurrentPresenceChanged(UserPresenceStatus value)
+    {
+        if (value == UserPresenceStatus.Offline)
+        {
+            CurrentPresence = UserPresenceStatus.Online;
+            return;
+        }
+        _p2pMessenger.SetPresence(value);
+    }
+
+    [RelayCommand]
+    private async Task ChangeProfilePhotoAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Escolher foto de perfil",
+            Filter = "Imagens (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        using var src = System.Drawing.Image.FromFile(dialog.FileName);
+        using var resized = new System.Drawing.Bitmap(96, 96);
+        using (var g = System.Drawing.Graphics.FromImage(resized))
+        {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.DrawImage(src, 0, 0, 96, 96);
+        }
+        using var ms = new MemoryStream();
+        resized.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+        UserAvatarBase64 = Convert.ToBase64String(ms.ToArray());
+
+        var s = _settingsService.Current;
+        s.UserAvatarBase64 = UserAvatarBase64;
+        await _settingsService.SaveAsync(s);
     }
 
     partial void OnSearchTextChanged(string value) => _ = RefreshItemsAsync();
@@ -561,3 +611,4 @@ public sealed partial class MainViewModel : ObservableObject
 }
 
 public sealed record CategoryItemViewModel(Guid Id, string Name, string ColorHex, int Count);
+public sealed record PresenceChoice(UserPresenceStatus Status, string Label, string ColorHex);

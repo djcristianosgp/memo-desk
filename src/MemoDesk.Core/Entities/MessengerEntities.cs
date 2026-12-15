@@ -36,6 +36,8 @@ public sealed class ChatMessage
     public Guid? SharedNoteId { get; set; }
     public string? SharedNoteTitle { get; set; }
     public string? SharedNoteContent { get; set; }
+    public ShareAccessMode SharedNoteMode { get; set; } = ShareAccessMode.ReadOnly;
+    public bool IsShareRevoked { get; set; }
 
     // Timestamps
     public DateTime SentAtUtc { get; set; } = DateTime.UtcNow;
@@ -45,10 +47,43 @@ public sealed class ChatMessage
     public ChatConversation? Conversation { get; set; }
 }
 
+public sealed class NoteShareGrant
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid NoteId { get; set; }
+    public Guid ConversationId { get; set; }
+    public Guid? RecipientPeerId { get; set; }
+    public ShareAccessMode AccessMode { get; set; } = ShareAccessMode.ReadOnly;
+    public bool IsRevoked { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? RevokedAtUtc { get; set; }
+}
+
 public sealed record DiscoveredPeer(
     Guid PeerId,
     string UserName,
     string IpAddress,
     int MessengerPort,
     string PublicKeyBase64,
-    DateTime LastSeenUtc);
+    DateTime LastSeenUtc,
+    UserPresenceStatus Status = UserPresenceStatus.Online,
+    string? AvatarBase64 = null)
+{
+    public bool IsOnline => Status != UserPresenceStatus.Offline;
+
+    public string StatusLabel => Status switch
+    {
+        UserPresenceStatus.Online => "Online",
+        UserPresenceStatus.Away => "Ausente",
+        UserPresenceStatus.Busy => "Ocupado",
+        _ => "Offline"
+    };
+
+    public string StatusColorHex => Status switch
+    {
+        UserPresenceStatus.Online => "#15803D",
+        UserPresenceStatus.Away => "#B45309",
+        UserPresenceStatus.Busy => "#BA1A1A",
+        _ => "#777584"
+    };
+}

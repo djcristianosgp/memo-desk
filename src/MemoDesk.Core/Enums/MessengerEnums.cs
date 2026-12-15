@@ -14,3 +14,11 @@ public enum MessageDeliveryStatus
     Delivered = 2,
     Failed = 3
 }
+
+public enum UserPresenceStatus
+{
+    Online = 0,
+    Away = 1,
+    Busy = 2,
+    Offline = 3
+}

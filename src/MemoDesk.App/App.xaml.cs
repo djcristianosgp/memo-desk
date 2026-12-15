@@ -13,6 +13,7 @@ using MemoDesk.Network;
 using MemoDesk.Updater;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Win32;
 using Serilog;
 using WpfApplication = System.Windows.Application;
 
@@ -27,6 +28,8 @@ public partial class App : WpfApplication
     private MainWindow? _mainWindow;
     private DispatcherTimer? _updateTimer;
     private bool _isUpdateCheckActive;
+    private bool _wasOnlineBeforeLock;
+    private SessionSwitchEventHandler? _sessionSwitchHandler;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -137,6 +140,8 @@ public partial class App : WpfApplication
             {
                 Dispatcher.Invoke(() =>
                 {
+                    if (p2pMessenger.CurrentPresence == Core.Enums.UserPresenceStatus.Busy) return;
+
                     var isLookingAtChat = _mainWindow is not null &&
                                           _mainWindow.IsVisible &&
                                           _mainWindow.IsActive &&
@@ -155,6 +160,30 @@ public partial class App : WpfApplication
                 });
             };
             try { await p2pMessenger.StartAsync(); } catch (Exception ex) { Log.Warning(ex, "P2P Messenger não iniciado."); }
+
+            _sessionSwitchHandler = (_, args) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    if (args.Reason == SessionSwitchReason.SessionLock)
+                    {
+                        if (mainVm.CurrentPresence == Core.Enums.UserPresenceStatus.Online)
+                        {
+                            _wasOnlineBeforeLock = true;
+                            mainVm.CurrentPresence = Core.Enums.UserPresenceStatus.Away;
+                        }
+                    }
+                    else if (args.Reason == SessionSwitchReason.SessionUnlock)
+                    {
+                        if (_wasOnlineBeforeLock && mainVm.CurrentPresence == Core.Enums.UserPresenceStatus.Away)
+                        {
+                            mainVm.CurrentPresence = Core.Enums.UserPresenceStatus.Online;
+                        }
+                        _wasOnlineBeforeLock = false;
+                    }
+                });
+            };
+            SystemEvents.SessionSwitch += _sessionSwitchHandler;
 
             InitializeTrayAndHotkeys(sp, mainVm, widgetManager, settings);
 
@@ -301,6 +330,8 @@ public partial class App : WpfApplication
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        if (_sessionSwitchHandler is not null)
+            SystemEvents.SessionSwitch -= _sessionSwitchHandler;
         _updateTimer?.Stop();
         _hotkeys?.Dispose();
         _trayIcon?.Dispose();

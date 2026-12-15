@@ -107,6 +107,9 @@ namespace MemoDesk.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsOutgoing")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsShareRevoked")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
@@ -132,6 +135,9 @@ namespace MemoDesk.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("SharedNoteId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("SharedNoteMode")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SharedNoteTitle")
                         .HasColumnType("TEXT");
@@ -373,6 +379,40 @@ namespace MemoDesk.Infrastructure.Persistence.Migrations
                     b.HasIndex("UpdatedAtUtc");
 
                     b.ToTable("MemoItems");
+                });
+
+            modelBuilder.Entity("MemoDesk.Core.Entities.NoteShareGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AccessMode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("RecipientPeerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NoteId", "ConversationId");
+
+                    b.ToTable("NoteShareGrants");
                 });
 
             modelBuilder.Entity("MemoDesk.Core.Entities.ChatMessage", b =>

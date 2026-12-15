@@ -185,4 +185,117 @@ public sealed class ChatRepository(IDbContextFactory<MemoDeskDbContext> dbFactor
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.ChatConversations.AsNoTracking().SumAsync(c => c.UnreadCount, ct);
     }
+
+    public async Task<NoteShareGrant> UpsertNoteShareGrantAsync(
+        Guid noteId,
+        Guid conversationId,
+        Guid? recipientPeerId,
+        ShareAccessMode accessMode,
+        CancellationToken ct = default)
+    {
+        await WriteGate.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var existing = await db.NoteShareGrants.FirstOrDefaultAsync(g =>
+                g.NoteId == noteId && g.ConversationId == conversationId, ct);
+
+            if (existing is not null)
+            {
+                existing.AccessMode = accessMode;
+                existing.IsRevoked = false;
+                existing.RevokedAtUtc = null;
+                await db.SaveChangesAsync(ct);
+                return existing;
+            }
+
+            var created = new NoteShareGrant
+            {
+                NoteId = noteId,
+                ConversationId = conversationId,
+                RecipientPeerId = recipientPeerId,
+                AccessMode = accessMode,
+                IsRevoked = false
+            };
+            db.NoteShareGrants.Add(created);
+            await db.SaveChangesAsync(ct);
+            return created;
+        }
+        finally
+        {
+            WriteGate.Release();
+        }
+    }
+
+    public async Task<NoteShareGrant?> GetNoteShareGrantAsync(
+        Guid noteId,
+        Guid conversationId,
+        Guid senderPeerId,
+        CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.NoteShareGrants.AsNoTracking().FirstOrDefaultAsync(g =>
+            g.NoteId == noteId &&
+            (g.RecipientPeerId == senderPeerId || (g.RecipientPeerId == null && g.ConversationId == conversationId)), ct);
+    }
+
+    public async Task RevokeNoteShareGrantAsync(Guid noteId, Guid conversationId, CancellationToken ct = default)
+    {
+        await WriteGate.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var grants = await db.NoteShareGrants
+                .Where(g => g.NoteId == noteId && g.ConversationId == conversationId && !g.IsRevoked)
+                .ToListAsync(ct);
+            foreach (var g in grants)
+            {
+                g.IsRevoked = true;
+                g.RevokedAtUtc = DateTime.UtcNow;
+            }
+            await db.SaveChangesAsync(ct);
+        }
+        finally
+        {
+            WriteGate.Release();
+        }
+    }
+
+    public async Task MarkMessageShareRevokedAsync(Guid messageId, CancellationToken ct = default)
+    {
+        await WriteGate.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var msg = await db.ChatMessages.FirstOrDefaultAsync(m => m.Id == messageId, ct);
+            if (msg is not null)
+            {
+                msg.IsShareRevoked = true;
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        finally
+        {
+            WriteGate.Release();
+        }
+    }
+
+    public async Task MarkNoteSharesRevokedByNoteAsync(Guid noteId, Guid conversationId, CancellationToken ct = default)
+    {
+        await WriteGate.WaitAsync(ct);
+        try
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var msgs = await db.ChatMessages
+                .Where(m => m.ConversationId == conversationId && m.SharedNoteId == noteId)
+                .ToListAsync(ct);
+            foreach (var m in msgs)
+                m.IsShareRevoked = true;
+            await db.SaveChangesAsync(ct);
+        }
+        finally
+        {
+            WriteGate.Release();
+        }
+    }
 }

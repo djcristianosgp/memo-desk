@@ -13,6 +13,8 @@ using WpfApplication = System.Windows.Application;
 
 namespace MemoDesk.App.ViewModels;
 
+public sealed record ShareModeChoice(ShareAccessMode Mode, string Label);
+
 public sealed partial class SelectablePeerItem(DiscoveredPeer peer) : ObservableObject
 {
     public DiscoveredPeer Peer { get; } = peer;
@@ -36,6 +38,13 @@ public sealed partial class MessengerViewModel : ObservableObject
     [ObservableProperty] private int _manualPeerPort = 5087;
     [ObservableProperty] private int _totalUnreadCount;
     [ObservableProperty] private MemoItem? _selectedNoteToShare;
+    [ObservableProperty] private ShareAccessMode _selectedNoteShareMode = ShareAccessMode.ReadOnly;
+
+    public IReadOnlyList<ShareModeChoice> ShareModeChoices { get; } =
+    [
+        new(ShareAccessMode.ReadOnly, "Somente leitura"),
+        new(ShareAccessMode.ReadWrite, "Leitura e escrita")
+    ];
 
     public ObservableCollection<DiscoveredPeer> OnlinePeers { get; } = [];
     public ObservableCollection<SelectablePeerItem> GroupPeerChoices { get; } = [];
@@ -64,6 +73,12 @@ public sealed partial class MessengerViewModel : ObservableObject
         _messenger.PeersUpdated += (_, _) => WpfApplication.Current?.Dispatcher.InvokeAsync(RefreshPeers);
         _messenger.MessageReceived += (_, msg) => WpfApplication.Current?.Dispatcher.InvokeAsync(() => OnIncomingMessageAsync(msg));
         _messenger.ConversationUpdated += (_, _) => WpfApplication.Current?.Dispatcher.InvokeAsync(RefreshConversationsAsync);
+        _messenger.NoteShareRevoked += (_, _) => WpfApplication.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            if (SelectedConversation is not null)
+                return LoadConversationMessagesAsync(SelectedConversation);
+            return Task.CompletedTask;
+        });
     }
 
     public async Task InitializeAsync()
@@ -76,13 +91,14 @@ public sealed partial class MessengerViewModel : ObservableObject
 
     private void RefreshPeers()
     {
-        var peers = _messenger.GetOnlinePeers();
+        var allPeers = _messenger.GetAllKnownPeers();
         OnlinePeers.Clear();
         GroupPeerChoices.Clear();
-        foreach (var p in peers)
+        foreach (var p in allPeers)
         {
             OnlinePeers.Add(p);
-            GroupPeerChoices.Add(new SelectablePeerItem(p));
+            if (p.IsOnline)
+                GroupPeerChoices.Add(new SelectablePeerItem(p));
         }
     }
 
@@ -197,9 +213,35 @@ public sealed partial class MessengerViewModel : ObservableObject
     private async Task ShareSelectedNoteAsync()
     {
         if (SelectedConversation is null || SelectedNoteToShare is null) return;
-        var msg = await _messenger.SendNoteShareMessageAsync(SelectedConversation.Id, SelectedNoteToShare);
+        var msg = await _messenger.SendNoteShareMessageAsync(SelectedConversation.Id, SelectedNoteToShare, SelectedNoteShareMode);
         Messages.Add(msg);
         await RefreshConversationsAsync();
+    }
+
+    [RelayCommand]
+    private async Task RevokeNoteShareAsync(ChatMessage? msg)
+    {
+        if (msg is null || msg.Kind != ChatMessageKind.NoteShare || msg.IsShareRevoked) return;
+        await _messenger.RevokeNoteShareAsync(msg);
+        if (SelectedConversation is not null)
+            await LoadConversationMessagesAsync(SelectedConversation);
+    }
+
+    [RelayCommand]
+    private void OpenSharedNote(ChatMessage? msg)
+    {
+        if (msg is null || msg.Kind != ChatMessageKind.NoteShare) return;
+        if (msg.IsShareRevoked)
+        {
+            System.Windows.MessageBox.Show(
+                "O acesso a esta nota foi revogado pelo remetente.",
+                "Acesso revogado — MemoDesk",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+        var win = new Views.SharedNoteViewerWindow(msg, _messenger);
+        win.ShowDialog();
     }
 
     [RelayCommand]

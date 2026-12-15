@@ -11,6 +11,7 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
     public DbSet<MemoAttachment> MemoAttachments => Set<MemoAttachment>();
     public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<NoteShareGrant> NoteShareGrants => Set<NoteShareGrant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +88,12 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
                 .HasForeignKey(e => e.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(e => e.SentAtUtc);
+        });
+
+        modelBuilder.Entity<NoteShareGrant>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.NoteId, e.ConversationId });
         });
     }
 }

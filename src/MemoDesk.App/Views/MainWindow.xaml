@@ -37,6 +37,28 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                             WindowChrome.IsHitTestVisibleInChrome="True">
+                    <ComboBox Width="115" Height="26" Margin="0,0,10,0" Padding="8,2,22,2" FontSize="11.5"
+                              ItemsSource="{Binding PresenceChoices}"
+                              SelectedValue="{Binding CurrentPresence}"
+                              SelectedValuePath="Status">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="8" Height="8" Margin="0,0,6,0"
+                                             Fill="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}}" />
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Border Width="24" Height="24" CornerRadius="999" Margin="0,0,6,0"
+                            Background="{DynamicResource PrimaryContainerBrush}"
+                            Visibility="{Binding UserAvatarBase64, Converter={StaticResource NullToVisibilityConverter}}">
+                        <Border.Clip>
+                            <EllipseGeometry Center="12,12" RadiusX="12" RadiusY="12" />
+                        </Border.Clip>
+                        <Image Source="{Binding UserAvatarBase64, Converter={StaticResource Base64ToImageSourceConverter}}" Stretch="UniformToFill" />
+                    </Border>
                     <TextBlock Text="{Binding UserName}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <Button Content="◐ Tema" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,12,0"
@@ -424,11 +446,11 @@
                                              Padding="8,4" FontSize="11" ToolTip="IP do computador na rede" />
                                 </DockPanel>
 
-                                <!-- Online Users -->
+                                <!-- Online / Offline Users -->
                                 <DockPanel Margin="0,0,0,6">
                                     <Button DockPanel.Dock="Right" Content="+ Grupo" Style="{StaticResource SecondaryButtonStyle}" Padding="8,2" FontSize="11"
                                             Command="{Binding ToggleCreateGroupCommand}" />
-                                    <TextBlock Text="Usuários online" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Contatos na rede" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
                                 </DockPanel>
 
                                 <!-- Group Builder -->
@@ -451,16 +473,26 @@
                                     </StackPanel>
                                 </Border>
 
-                                <ItemsControl ItemsSource="{Binding OnlinePeers}" MaxHeight="140">
+                                <ItemsControl ItemsSource="{Binding OnlinePeers}" MaxHeight="160">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Style="{StaticResource SecondaryButtonStyle}" Padding="8,6" Margin="0,2" HorizontalContentAlignment="Left"
                                                     Command="{Binding DataContext.StartDirectChatCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
                                                     CommandParameter="{Binding}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" FontSize="12" />
-                                                    <TextBlock Text="{Binding IpAddress, StringFormat= • {0}}" FontSize="11" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Width="22" Height="22" CornerRadius="999" Margin="0,0,8,0"
+                                                            Background="{DynamicResource SecondaryContainerBrush}"
+                                                            Visibility="{Binding AvatarBase64, Converter={StaticResource NullToVisibilityConverter}}">
+                                                        <Border.Clip>
+                                                            <EllipseGeometry Center="11,11" RadiusX="11" RadiusY="11" />
+                                                        </Border.Clip>
+                                                        <Image Source="{Binding AvatarBase64, Converter={StaticResource Base64ToImageSourceConverter}}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0"
+                                                             Fill="{Binding StatusColorHex, Converter={StaticResource HexToBrushConverter}}" />
+                                                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding StatusLabel, StringFormat= • {0}}" FontSize="11"
+                                                               Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -526,8 +558,10 @@
                                     <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
                                         <Button Content="📎 Enviar arquivo" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" Margin="0,0,8,0"
                                                 Command="{Binding SendFileCommand}" />
-                                        <ComboBox Width="200" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
+                                        <ComboBox Width="170" ItemsSource="{Binding ShareableNotes}" SelectedItem="{Binding SelectedNoteToShare}"
                                                   DisplayMemberPath="Title" Margin="0,0,6,0" />
+                                        <ComboBox Width="140" ItemsSource="{Binding ShareModeChoices}" SelectedValue="{Binding SelectedNoteShareMode}"
+                                                  SelectedValuePath="Mode" DisplayMemberPath="Label" Margin="0,0,6,0" />
                                         <Button Content="📝 Compartilhar nota" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5"
                                                 Command="{Binding ShareSelectedNoteCommand}" />
                                     </WrapPanel>
@@ -561,12 +595,38 @@
                                                             Command="{Binding DataContext.OpenReceivedFileCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
                                                             CommandParameter="{Binding}" />
 
-                                                    <!-- Shared note button if note message -->
-                                                    <Button Content="{Binding SharedNoteTitle, StringFormat=📝 Importar nota: {0}}"
-                                                            Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" Margin="0,6,0,0"
-                                                            Visibility="{Binding SharedNoteTitle, Converter={StaticResource NullToVisibilityConverter}}"
-                                                            Command="{Binding DataContext.ImportSharedNoteCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
-                                                            CommandParameter="{Binding}" />
+                                                    <!-- Shared note actions & revocation -->
+                                                    <WrapPanel Margin="0,6,0,0" Visibility="{Binding SharedNoteTitle, Converter={StaticResource NullToVisibilityConverter}}">
+                                                        <Button Content="{Binding SharedNoteTitle, StringFormat=📝 Abrir nota: {0}}"
+                                                                Style="{StaticResource SecondaryButtonStyle}" Padding="8,4" Margin="0,0,6,0"
+                                                                Visibility="{Binding IsShareRevoked, Converter={StaticResource InvertedBoolToVisibilityConverter}}"
+                                                                Command="{Binding DataContext.OpenSharedNoteCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Content="🚫 Revogar acesso"
+                                                                Padding="8,4"
+                                                                Command="{Binding DataContext.RevokeNoteShareCommand, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                                CommandParameter="{Binding}">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding IsOutgoing}" Value="True" />
+                                                                                <Condition Binding="{Binding IsShareRevoked}" Value="False" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
+                                                        <Border Background="{DynamicResource ErrorContainerBrush}" CornerRadius="6" Padding="8,4"
+                                                                Visibility="{Binding IsShareRevoked, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                            <TextBlock Text="🔒 Acesso revogado" FontSize="11" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource OnErrorContainerBrush}" />
+                                                        </Border>
+                                                    </WrapPanel>
 
                                                     <!-- Sent & Received Timestamps -->
                                                     <WrapPanel Margin="0,6,0,0">
@@ -611,6 +671,20 @@
                                 BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
                             <StackPanel>
                                 <TextBlock Text="Perfil e sistema" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="42" Height="42" CornerRadius="999" Margin="0,0,12,0"
+                                                Background="{DynamicResource SecondaryContainerBrush}">
+                                            <Border.Clip>
+                                                <EllipseGeometry Center="21,21" RadiusX="21" RadiusY="21" />
+                                            </Border.Clip>
+                                            <Image Source="{Binding UserAvatarBase64, Converter={StaticResource Base64ToImageSourceConverter}}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <TextBlock Text="Foto de perfil" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                    </StackPanel>
+                                    <Button Content="Alterar foto de perfil" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right"
+                                            Command="{Binding ChangeProfilePhotoCommand}" />
+                                </DockPanel>
                                 <DockPanel Margin="0,0,0,12">
                                     <TextBlock Text="Nome do usuário (rede local e mensagens)" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
                                     <TextBox Width="220" HorizontalAlignment="Right" Text="{Binding UserName}" Style="{StaticResource FluentTextBoxStyle}" />

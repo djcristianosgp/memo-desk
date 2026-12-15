@@ -15,6 +15,7 @@
             <conv:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" Invert="True" />
             <conv:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
             <conv:NullToVisibilityConverter x:Key="InvertedNullToVisibilityConverter" Invert="True" />
+            <conv:Base64ToImageSourceConverter x:Key="Base64ToImageSourceConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
