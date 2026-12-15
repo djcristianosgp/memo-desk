@@ -685,18 +685,22 @@
                                                    Foreground="{DynamicResource OnSurfaceBrush}" />
                                         <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,4,0,0" />
                                     </StackPanel>
-                                    <Button Content="Verificar atualizações" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                            Command="{Binding CheckUpdatesCommand}">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsUpdating}" Value="True">
-                                                        <Setter Property="IsEnabled" Value="False" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Ver novidades" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
+                                                Command="{Binding OpenWhatsNewCommand}" />
+                                        <Button Content="Verificar atualizações"
+                                                Command="{Binding CheckUpdatesCommand}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsUpdating}" Value="True">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
                                 </DockPanel>
                                 <StackPanel Margin="0,12,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <DockPanel Margin="0,0,0,4">

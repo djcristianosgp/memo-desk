@@ -8,6 +8,31 @@ public static partial class ChangelogParser
     [GeneratedRegex(@"^##\s+\[(?<ver>[^\]]+)\]\s*-\s*(?<date>.+)$", RegexOptions.Multiline)]
     private static partial Regex VersionHeaderRegex();
 
+    public static IReadOnlyList<ReleaseChangelogEntry> ParseAll(string markdown)
+    {
+        var list = new List<ReleaseChangelogEntry>();
+        if (string.IsNullOrWhiteSpace(markdown)) return list;
+
+        var matches = VersionHeaderRegex().Matches(markdown);
+        for (var i = 0; i < matches.Count; i++)
+        {
+            var m = matches[i];
+            var ver = m.Groups["ver"].Value.Trim().TrimStart('v', 'V');
+            var start = m.Index + m.Length;
+            var end = i + 1 < matches.Count ? matches[i + 1].Index : markdown.Length;
+            var body = markdown[start..end];
+
+            list.Add(new ReleaseChangelogEntry(
+                ver,
+                m.Groups["date"].Value.Trim(),
+                ExtractSection(body, "Added"),
+                ExtractSection(body, "Changed"),
+                ExtractSection(body, "Fixed")));
+        }
+
+        return list;
+    }
+
     public static ReleaseChangelogEntry? ParseVersion(string markdown, string targetVersion)
     {
         if (string.IsNullOrWhiteSpace(markdown)) return null;

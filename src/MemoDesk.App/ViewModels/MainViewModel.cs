@@ -497,6 +497,21 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task OpenWhatsNewAsync()
+    {
+        var changelogPath = Path.Combine(AppContext.BaseDirectory, "CHANGELOG.md");
+        if (!File.Exists(changelogPath)) return;
+
+        var md = await File.ReadAllTextAsync(changelogPath);
+        var entries = Updater.ChangelogParser.ParseAll(md);
+        if (entries.Count > 0)
+        {
+            var win = new Views.WhatsNewWindow(entries, AppVersion);
+            win.Show();
+        }
+    }
+
+    [RelayCommand]
     private async Task CheckUpdatesAsync()
     {
         if (IsUpdating) return;

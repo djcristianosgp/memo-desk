@@ -217,10 +217,10 @@ public partial class App : WpfApplication
         if (!File.Exists(changelogPath)) return;
 
         var md = await File.ReadAllTextAsync(changelogPath);
-        var entry = ChangelogParser.ParseVersion(md, current);
-        if (entry is not null)
+        var entries = ChangelogParser.ParseAll(md);
+        if (entries.Count > 0)
         {
-            var win = new WhatsNewWindow(entry);
+            var win = new WhatsNewWindow(entries, current);
             win.Show();
         }
 
