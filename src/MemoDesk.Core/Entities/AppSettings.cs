@@ -4,6 +4,10 @@ namespace MemoDesk.Core.Entities;
 
 public sealed class AppSettings
 {
+    public bool HasCompletedInitialSetup { get; set; }
+    public string UserName { get; set; } = Environment.UserName;
+    public string? NotesPasswordHash { get; set; }
+
     public ThemePreference Theme { get; set; } = ThemePreference.Light;
     public bool StartWithWindows { get; set; } = true;
     public bool MinimizeToTrayOnClose { get; set; } = true;

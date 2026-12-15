@@ -37,6 +37,8 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                             WindowChrome.IsHitTestVisibleInChrome="True">
+                    <TextBlock Text="{Binding UserName}" FontSize="12" FontWeight="Medium"
+                               Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <Button Content="◐ Tema" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" Margin="0,0,12,0"
                             ToolTip="Alternar tema claro e escuro"
                             Command="{Binding ToggleQuickThemeCommand}" />
@@ -411,7 +413,11 @@
                         <Border Background="{DynamicResource SurfaceContainerLowestBrush}" BorderBrush="{DynamicResource OutlineVariantBrush}"
                                 BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,16">
                             <StackPanel>
-                                <TextBlock Text="Sistema e notificações" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                <TextBlock Text="Perfil e sistema" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="Nome do usuário (rede local e mensagens)" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                    <TextBox Width="220" HorizontalAlignment="Right" Text="{Binding UserName}" Style="{StaticResource FluentTextBoxStyle}" />
+                                </DockPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="Inicialização com o Windows" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}" />

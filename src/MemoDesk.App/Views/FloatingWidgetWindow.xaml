@@ -32,25 +32,46 @@
             <Border Grid.Row="0"
                     Background="{Binding HeaderHex, Converter={StaticResource HexToBrushConverter}}"
                     CornerRadius="11,11,0,0"
-                    Padding="12,8"
+                    Padding="8,8,10,8"
                     MouseLeftButtonDown="OnHeaderMouseDown">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBox Grid.Column="0"
-                             Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             FontFamily="{StaticResource DisplayFont}"
-                             FontSize="13.5"
-                             FontWeight="SemiBold"
-                             Foreground="{Binding TextHex, Converter={StaticResource HexToBrushConverter}}"
-                             VerticalAlignment="Center" />
+                    <!-- Visible Drag Handle Grip -->
+                    <Border Grid.Column="0"
+                            Background="Transparent"
+                            Cursor="SizeAll"
+                            Padding="4,2,8,2"
+                            VerticalAlignment="Center"
+                            ToolTip="Clique e arraste para mover o widget"
+                            MouseLeftButtonDown="OnHeaderMouseDown">
+                        <TextBlock Text="⋮⋮"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Opacity="0.6"
+                                   Foreground="{Binding TextHex, Converter={StaticResource HexToBrushConverter}}"
+                                   VerticalAlignment="Center" />
+                    </Border>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Title + Draggable Spacer -->
+                    <Grid Grid.Column="1" Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="OnHeaderMouseDown">
+                        <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                                 HorizontalAlignment="Left"
+                                 MinWidth="60"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 FontFamily="{StaticResource DisplayFont}"
+                                 FontSize="13.5"
+                                 FontWeight="SemiBold"
+                                 Foreground="{Binding TextHex, Converter={StaticResource HexToBrushConverter}}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <ToggleButton IsChecked="{Binding IsAlwaysOnTop}"
                                       Width="26" Height="26"
                                       ToolTip="Sempre no topo"

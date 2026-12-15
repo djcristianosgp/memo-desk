@@ -9,6 +9,29 @@ public sealed class BackupService(
     ISettingsService settingsService,
     ILogger<BackupService> logger) : IBackupService
 {
+    public async Task<string> CreateBackupToAsync(string destinationFilePath, CancellationToken ct = default)
+    {
+        if (!File.Exists(paths.DatabaseFilePath))
+            throw new FileNotFoundException("Banco de dados não encontrado para backup.", paths.DatabaseFilePath);
+
+        var dir = Path.GetDirectoryName(destinationFilePath);
+        if (!string.IsNullOrWhiteSpace(dir))
+            Directory.CreateDirectory(dir);
+
+        await using var source = new SqliteConnection($"Data Source={paths.DatabaseFilePath}");
+        await using var destination = new SqliteConnection($"Data Source={destinationFilePath}");
+        await source.OpenAsync(ct);
+        await destination.OpenAsync(ct);
+        source.BackupDatabase(destination);
+
+        var settings = settingsService.Current;
+        settings.LastBackupAtUtc = DateTime.UtcNow;
+        await settingsService.SaveAsync(settings, ct);
+
+        logger.LogInformation("Backup manual salvo em {BackupPath}", destinationFilePath);
+        return destinationFilePath;
+    }
+
     public async Task<string> CreateBackupAsync(string reason = "manual", CancellationToken ct = default)
     {
         paths.EnsureCreated();

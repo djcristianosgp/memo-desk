@@ -72,6 +72,14 @@ public sealed class UpdaterTests
         }
     }
 
+    [Fact]
+    public void PasswordHasher_HashesAndVerifiesCorrectly()
+    {
+        var hash = MemoDesk.Core.Security.PasswordHasher.Hash("Segredo@123");
+        Assert.True(MemoDesk.Core.Security.PasswordHasher.Verify("Segredo@123", hash));
+        Assert.False(MemoDesk.Core.Security.PasswordHasher.Verify("Errada", hash));
+    }
+
     private sealed class FakeHttpHandler(byte[] bytes) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

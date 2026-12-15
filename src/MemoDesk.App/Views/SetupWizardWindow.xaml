@@ -1,0 +1,142 @@
+<Window x:Class="MemoDesk.App.Views.SetupWizardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configuração inicial — MemoDesk"
+        WindowStartupLocation="CenterScreen"
+        Width="560" Height="480"
+        ResizeMode="NoResize"
+        Background="{DynamicResource SurfaceBrush}">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header & Stepper -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <Border Width="28" Height="28" CornerRadius="6" Background="{DynamicResource PrimaryBrush}" Margin="0,0,10,0">
+                    <Image Source="pack://application:,,,/Assets/memodesk.ico" Width="18" Height="18" />
+                </Border>
+                <TextBlock Text="Bem-vindo ao MemoDesk"
+                           FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="StepSubtitleText"
+                       Text="Passo 1 de 4 — Identificação do usuário"
+                       FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+        </StackPanel>
+
+        <!-- Step 1: Usuário -->
+        <StackPanel x:Name="Step1Panel" Grid.Row="1" Visibility="Visible">
+            <TextBlock Text="Como você gostaria de ser identificado?" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
+            <TextBlock Text="Este nome será usado para mensagens e para identificar você no compartilhamento de notas na rede local."
+                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,14" />
+            <TextBlock Text="Nome do usuário" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
+            <TextBox x:Name="UserNameBox" Style="{StaticResource FluentTextBoxStyle}" Height="36" />
+        </StackPanel>
+
+        <!-- Step 2: Tema -->
+        <StackPanel x:Name="Step2Panel" Grid.Row="1" Visibility="Collapsed">
+            <TextBlock Text="Escolha o tema do aplicativo" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
+            <TextBlock Text="Você pode alternar entre claro, escuro ou acompanhar o tema do Windows a qualquer momento."
+                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,16" />
+            <UniformGrid Columns="3">
+                <RadioButton x:Name="ThemeLightRadio" GroupName="WizardTheme" IsChecked="True" Margin="0,0,8,0"
+                             Style="{StaticResource SidebarNavRadioStyle}" Checked="OnThemeRadioChecked">
+                    <StackPanel HorizontalAlignment="Center" Margin="8">
+                        <TextBlock Text="☀" FontSize="22" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                        <TextBlock Text="Tema claro" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="ThemeDarkRadio" GroupName="WizardTheme" Margin="4,0"
+                             Style="{StaticResource SidebarNavRadioStyle}" Checked="OnThemeRadioChecked">
+                    <StackPanel HorizontalAlignment="Center" Margin="8">
+                        <TextBlock Text="🌙" FontSize="22" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                        <TextBlock Text="Tema escuro" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="ThemeSystemRadio" GroupName="WizardTheme" Margin="8,0,0,0"
+                             Style="{StaticResource SidebarNavRadioStyle}" Checked="OnThemeRadioChecked">
+                    <StackPanel HorizontalAlignment="Center" Margin="8">
+                        <TextBlock Text="◐" FontSize="22" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                        <TextBlock Text="Usar sistema" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+            </UniformGrid>
+        </StackPanel>
+
+        <!-- Step 3: Categorias -->
+        <DockPanel x:Name="Step3Panel" Grid.Row="1" Visibility="Collapsed">
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <TextBlock Text="Organize suas categorias iniciais" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,4" />
+                <TextBlock Text="Adicione ou remova categorias para classificar suas notas e tarefas."
+                           FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,10" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Adicionar" Style="{StaticResource PrimaryButtonStyle}"
+                            Margin="8,0,0,0" Click="OnAddCategoryClick" />
+                    <TextBox x:Name="NewCategoryBox" Style="{StaticResource FluentTextBoxStyle}" Height="34" />
+                </DockPanel>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="CategoriesList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource SurfaceContainerLowestBrush}"
+                                    BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Remover" Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="8,3" FontSize="11" Tag="{Binding Id}" Click="OnRemoveCategoryClick" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse Width="12" Height="12" Margin="0,0,10,0"
+                                                 Fill="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource OnSurfaceBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Step 4: Senha das notas -->
+        <StackPanel x:Name="Step4Panel" Grid.Row="1" Visibility="Collapsed">
+            <TextBlock Text="Senha para suas notas (opcional)" FontSize="14" FontWeight="SemiBold"
+                       Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,6" />
+            <TextBlock Text="Se ativada, o MemoDesk solicitará esta senha ao iniciar para proteger o acesso às suas notas."
+                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,14" />
+
+            <DockPanel Margin="0,0,0,14">
+                <TextBlock Text="Proteger notas com senha" FontSize="13" FontWeight="Medium"
+                           Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
+                <CheckBox x:Name="EnablePasswordToggle" Style="{StaticResource FluentToggleSwitchStyle}"
+                          HorizontalAlignment="Right" Checked="OnPasswordToggleChanged" Unchecked="OnPasswordToggleChanged" />
+            </DockPanel>
+
+            <StackPanel x:Name="PasswordFieldsPanel" Visibility="Collapsed">
+                <TextBlock Text="Senha" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="PasswordBox1" Height="34" Padding="8,6" Margin="0,0,0,10" />
+                <TextBlock Text="Confirmar senha" FontSize="12" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="PasswordBox2" Height="34" Padding="8,6" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Footer Navigation -->
+        <DockPanel Grid.Row="2" Margin="0,20,0,0">
+            <Button x:Name="BackButton" Content="Voltar" Style="{StaticResource SecondaryButtonStyle}"
+                    Visibility="Collapsed" Click="OnBackClick" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="NextButton" Content="Próximo" Style="{StaticResource PrimaryButtonStyle}"
+                        Click="OnNextClick" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

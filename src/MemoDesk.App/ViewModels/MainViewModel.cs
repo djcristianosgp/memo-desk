@@ -60,6 +60,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _itemsCountLabel = "Exibindo 0 itens";
 
     // Settings
+    [ObservableProperty] private string _userName = string.Empty;
     [ObservableProperty] private ThemePreference _themePreference;
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private bool _minimizeToTrayOnClose;
@@ -118,6 +119,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task InitializeAsync()
     {
         var s = _settingsService.Current;
+        UserName = s.UserName;
         ThemePreference = s.Theme;
         StartWithWindows = s.StartWithWindows;
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
@@ -413,6 +415,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task SaveSettingsAsync()
     {
         var s = _settingsService.Current;
+        s.UserName = string.IsNullOrWhiteSpace(UserName) ? Environment.UserName : UserName.Trim();
         s.Theme = ThemePreference;
         s.StartWithWindows = StartWithWindows;
         s.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
@@ -428,7 +431,18 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task BackupNowAsync()
     {
-        var path = await _backupService.CreateBackupAsync("manual");
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Salvar backup do MemoDesk",
+            InitialDirectory = _paths.BackupsDirectory,
+            FileName = $"memodesk-backup-{DateTime.Now:yyyyMMdd-HHmm}.db",
+            DefaultExt = ".db",
+            Filter = "Backup SQLite (*.db)|*.db"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        var path = await _backupService.CreateBackupToAsync(dialog.FileName);
         LastBackupLabel = $"Último backup: {DateTime.Now:dd/MM/yyyy HH:mm}";
         System.Windows.MessageBox.Show(
             $"Backup criado com sucesso em:\n{path}",

@@ -82,12 +82,43 @@ public partial class App : WpfApplication
             var settingsService = sp.GetRequiredService<ISettingsService>();
             var settings = await settingsService.LoadAsync();
 
+            var isFreshInstall = !File.Exists(paths.DatabaseFilePath) &&
+                                 !e.Args.Contains("--updated", StringComparer.OrdinalIgnoreCase) &&
+                                 !settings.HasCompletedInitialSetup;
+
             var themeService = sp.GetRequiredService<ThemeService>();
             themeService.ApplyTheme(settings.Theme);
 
             splash.SetStatus("Verificando banco de dados...");
             var dbInit = sp.GetRequiredService<DatabaseInitializer>();
             await dbInit.InitializeAsync();
+
+            if (!isFreshInstall && !settings.HasCompletedInitialSetup)
+            {
+                settings.HasCompletedInitialSetup = true;
+                await settingsService.SaveAsync(settings);
+            }
+
+            if (isFreshInstall)
+            {
+                if (splash.IsVisible) splash.Close();
+                var wizard = new SetupWizardWindow(
+                    settingsService,
+                    sp.GetRequiredService<ICategoryRepository>(),
+                    themeService);
+                wizard.ShowDialog();
+                settings = await settingsService.LoadAsync();
+            }
+            else if (!string.IsNullOrWhiteSpace(settings.NotesPasswordHash))
+            {
+                if (splash.IsVisible) splash.Close();
+                var unlock = new UnlockWindow(settings.UserName, settings.NotesPasswordHash);
+                if (unlock.ShowDialog() != true)
+                {
+                    Shutdown();
+                    return;
+                }
+            }
 
             splash.SetStatus("Restaurando widgets...");
             var mainVm = sp.GetRequiredService<MainViewModel>();
@@ -110,7 +141,7 @@ public partial class App : WpfApplication
                 });
             });
 
-            splash.Close();
+            if (splash.IsVisible) splash.Close();
 
             var startMinimized = e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
             if (!startMinimized)
@@ -128,7 +159,7 @@ public partial class App : WpfApplication
         catch (Exception ex)
         {
             Log.Fatal(ex, "Erro crítico na inicialização do MemoDesk.");
-            splash.Close();
+            if (splash.IsVisible) splash.Close();
             System.Windows.MessageBox.Show(
                 $"Não foi possível iniciar o MemoDesk:\n{ex.Message}",
                 "Erro de Inicialização — MemoDesk",

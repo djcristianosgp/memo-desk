@@ -6,6 +6,7 @@ namespace MemoDesk.Core.Interfaces;
 public interface IBackupService
 {
     Task<string> CreateBackupAsync(string reason = "manual", CancellationToken ct = default);
+    Task<string> CreateBackupToAsync(string destinationFilePath, CancellationToken ct = default);
     Task RestoreBackupAsync(string backupFilePath, CancellationToken ct = default);
     IReadOnlyList<FileInfo> ListBackups();
     Task EnforceRetentionPolicyAsync(int maxBackups, CancellationToken ct = default);
