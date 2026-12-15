@@ -57,6 +57,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnChatMessageKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            await _vm.Messenger.SendTextCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
+    }
+
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void OnMaximizeClick(object sender, RoutedEventArgs e) =>

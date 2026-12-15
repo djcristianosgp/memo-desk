@@ -13,6 +13,8 @@ O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.
 - Sistema completo de notas ricas, tarefas com prioridade/prazo e checklists com barra de progresso automática.
 - Widgets flutuantes independentes na área de trabalho com persistência de posição, suporte multi-monitor, opacidade, fixar no topo e recolher.
 - Compartilhamento de notas na rede local via servidor HTTP embutido com modos Somente Leitura e Leitura/Escrita, tokens revogáveis e controle de concorrência otimista.
+- Sistema de mensageria P2P descentralizada na rede local com criptografia ponta a ponta (ECDH P-256 + AES-256-GCM), grupos, troca de arquivos, compartilhamento de notas e registro de data/hora de envio e recepção.
+- Assistente de configuração inicial para novas instalações (usuário, tema, categorias e senha opcional para notas).
 - Integração com Windows: bandeja do sistema, atalhos globais configuráveis, inicialização com o Windows e instância única.
-- Atualizador automático via GitHub Releases com validação SHA-256 e janela de novidades.
+- Atualizador automático via GitHub Releases com barra de progresso, verificação ao iniciar/a cada hora, validação SHA-256 e janela de novidades.
 - Pipelines CI/CD e geração de instalador Inno Setup via GitHub Actions.

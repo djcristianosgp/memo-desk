@@ -71,6 +71,7 @@ public partial class App : WpfApplication
                     services.AddSingleton<IWidgetManagerService, WidgetManagerService>();
 
                     services.AddSingleton<MainViewModel>();
+                    services.AddSingleton<MessengerViewModel>();
                     services.AddSingleton<MainWindow>();
                 })
                 .Build();
@@ -130,6 +131,9 @@ public partial class App : WpfApplication
 
             var shareServer = sp.GetRequiredService<ILocalShareServer>();
             try { await shareServer.EnsureStateAsync(); } catch (Exception ex) { Log.Warning(ex, "LAN share server não iniciado."); }
+
+            var p2pMessenger = sp.GetRequiredService<IP2pMessengerService>();
+            try { await p2pMessenger.StartAsync(); } catch (Exception ex) { Log.Warning(ex, "P2P Messenger não iniciado."); }
 
             InitializeTrayAndHotkeys(sp, mainVm, widgetManager, settings);
 

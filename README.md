@@ -13,6 +13,8 @@ O **MemoDesk** é um aplicativo desktop nativo para Windows 10/11 construído em
 - Tema claro e tema escuro inspirados no Windows 11 Mica.
 - Persistência local segura em SQLite (`%LOCALAPPDATA%\MemoDesk\`) com backup automático e restauração.
 - Compartilhamento seletivo na rede local (Somente Leitura / Leitura e Escrita) com tokens revogáveis e controle de concorrência otimista.
+- Mensageria P2P descentralizada na rede local (estilo MSN) com criptografia ponta a ponta (ECDH P-256 + AES-256-GCM), grupos, envio de arquivos, compartilhamento de notas e registro de data/hora de envio e recepção.
+- Assistente de configuração inicial para novas instalações (perfil de usuário, tema, categorias e senha opcional para notas).
 - Integração com bandeja do sistema, atalhos globais configuráveis (`Ctrl+Alt+N`, `Ctrl+Alt+C`, `Ctrl+Shift+M`) e inicialização com o Windows.
 - Atualizador automático via GitHub Releases com validação SHA-256.
 
@@ -30,6 +32,7 @@ dotnet test src/MemoDesk.Tests/MemoDesk.Tests.csproj --configuration Release
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Banco de Dados e Persistência](docs/DATABASE.md)
 - [Compartilhamento em Rede Local](docs/NETWORK_SHARING.md)
+- [Mensageria P2P (E2EE)](docs/MESSENGER.md)
 - [Atualizador Automático](docs/UPDATER.md)
 - [Changelog](CHANGELOG.md)
 

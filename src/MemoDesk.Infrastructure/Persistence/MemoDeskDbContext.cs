@@ -9,6 +9,8 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<MemoAttachment> MemoAttachments => Set<MemoAttachment>();
+    public DbSet<ChatConversation> ChatConversations => Set<ChatConversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +68,25 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
                 .WithMany(m => m.Attachments)
                 .HasForeignKey(e => e.MemoItemId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChatConversation>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
+            entity.HasIndex(e => e.PeerId);
+            entity.HasIndex(e => e.LastMessageAtUtc);
+        });
+
+        modelBuilder.Entity<ChatMessage>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.SenderName).IsRequired().HasMaxLength(120);
+            entity.HasOne(e => e.Conversation)
+                .WithMany(c => c.Messages)
+                .HasForeignKey(e => e.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.SentAtUtc);
         });
     }
 }

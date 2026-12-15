@@ -22,6 +22,7 @@ public enum NavSection
     Favorites,
     Archived,
     Shared,
+    Messenger,
     Category,
     Settings
 }
@@ -84,8 +85,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsSettingsView => CurrentSection == NavSection.Settings;
     public bool IsSharedView => CurrentSection == NavSection.Shared;
-    public bool IsContentListView => !IsSettingsView;
+    public bool IsMessengerView => CurrentSection == NavSection.Messenger;
+    public bool IsContentListView => !IsSettingsView && !IsMessengerView;
     public string AppVersion => _updateService.CurrentVersion;
+
+    public MessengerViewModel Messenger { get; }
 
     public MainViewModel(
         IMemoRepository memoRepo,
@@ -98,7 +102,8 @@ public sealed partial class MainViewModel : ObservableObject
         INoteSyncBus syncBus,
         ThemeService themeService,
         StartupService startupService,
-        IAppPaths paths)
+        IAppPaths paths,
+        MessengerViewModel messenger)
     {
         _memoRepo = memoRepo;
         _categoryRepo = categoryRepo;
@@ -111,6 +116,7 @@ public sealed partial class MainViewModel : ObservableObject
         _themeService = themeService;
         _startupService = startupService;
         _paths = paths;
+        Messenger = messenger;
 
         _syncBus.NoteChanged += (_, _) =>
             WpfApplication.Current?.Dispatcher.InvokeAsync(() => RefreshDataAsync());
@@ -134,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
             : "Nenhum backup registrado ainda";
 
         await RefreshDataAsync();
+        await Messenger.InitializeAsync();
     }
 
     partial void OnSearchTextChanged(string value) => _ = RefreshItemsAsync();
@@ -237,7 +244,10 @@ public sealed partial class MainViewModel : ObservableObject
             SelectedCategoryFilterId = null;
             OnPropertyChanged(nameof(IsSettingsView));
             OnPropertyChanged(nameof(IsSharedView));
+            OnPropertyChanged(nameof(IsMessengerView));
             OnPropertyChanged(nameof(IsContentListView));
+            if (sec == NavSection.Messenger)
+                await Messenger.RefreshShareableNotesAsync();
             await RefreshDataAsync();
         }
     }
@@ -249,6 +259,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedCategoryFilterId = categoryId;
         OnPropertyChanged(nameof(IsSettingsView));
         OnPropertyChanged(nameof(IsSharedView));
+        OnPropertyChanged(nameof(IsMessengerView));
         OnPropertyChanged(nameof(IsContentListView));
         await RefreshItemsAsync();
     }

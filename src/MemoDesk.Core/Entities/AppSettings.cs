@@ -23,8 +23,13 @@ public sealed class AppSettings
     public int MaxBackupRetentionCount { get; set; } = 15;
     public DateTime? LastBackupAtUtc { get; set; }
 
-    // Local Network Sharing
+    // Local Network Sharing & P2P Messenger Identity
     public int LocalSharePort { get; set; } = 5085;
+    public int MessengerPort { get; set; } = 5087;
+    public int DiscoveryPort { get; set; } = 5086;
+    public Guid PeerId { get; set; }
+    public string? IdentityPublicKeyBase64 { get; set; }
+    public string? IdentityPrivateKeyBase64 { get; set; }
 
     // Updates
     public bool AutoCheckUpdates { get; set; } = true;
