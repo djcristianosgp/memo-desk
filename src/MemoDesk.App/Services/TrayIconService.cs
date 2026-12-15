@@ -15,6 +15,7 @@ public sealed class TrayIconService : IDisposable
     public event Action? RestoreWidgetsRequested;
     public event Action? HideWidgetsRequested;
     public event Action? ExitRequested;
+    public event Action? BalloonClicked;
 
     public void Initialize()
     {
@@ -48,6 +49,7 @@ public sealed class TrayIconService : IDisposable
             Visible = true
         };
         _notifyIcon.DoubleClick += (_, _) => OpenCentralRequested?.Invoke();
+        _notifyIcon.BalloonTipClicked += (_, _) => BalloonClicked?.Invoke();
     }
 
     public void ShowBalloon(string title, string message, ToolTipIcon icon = ToolTipIcon.Info)

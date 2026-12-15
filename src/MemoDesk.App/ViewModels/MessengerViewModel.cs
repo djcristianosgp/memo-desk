@@ -95,12 +95,27 @@ public sealed partial class MessengerViewModel : ObservableObject
         SelectedNoteToShare ??= ShareableNotes.FirstOrDefault();
     }
 
+    private bool _suppressSelectionLoad;
+
     public async Task RefreshConversationsAsync()
     {
+        var selectedId = SelectedConversation?.Id;
         var list = await _chatRepo.GetConversationsAsync();
-        Conversations.Clear();
-        foreach (var c in list)
-            Conversations.Add(c);
+
+        _suppressSelectionLoad = true;
+        try
+        {
+            Conversations.Clear();
+            foreach (var c in list)
+                Conversations.Add(c);
+
+            if (selectedId.HasValue)
+                SelectedConversation = Conversations.FirstOrDefault(c => c.Id == selectedId.Value);
+        }
+        finally
+        {
+            _suppressSelectionLoad = false;
+        }
 
         TotalUnreadCount = await _chatRepo.GetTotalUnreadCountAsync();
     }
@@ -112,13 +127,15 @@ public sealed partial class MessengerViewModel : ObservableObject
         {
             Messages.Add(msg);
             await _chatRepo.MarkConversationReadAsync(msg.ConversationId);
-            TotalUnreadCount = await _chatRepo.GetTotalUnreadCountAsync();
+            await RefreshConversationsAsync();
         }
     }
 
     partial void OnSelectedConversationChanged(ChatConversation? value)
     {
         OnPropertyChanged(nameof(HasSelectedConversation));
+        if (_suppressSelectionLoad) return;
+
         if (value is not null)
             _ = LoadConversationMessagesAsync(value);
         else
@@ -132,9 +149,11 @@ public sealed partial class MessengerViewModel : ObservableObject
         foreach (var m in msgs)
             Messages.Add(m);
 
-        await _chatRepo.MarkConversationReadAsync(conv.Id);
-        TotalUnreadCount = await _chatRepo.GetTotalUnreadCountAsync();
-        await RefreshConversationsAsync();
+        if (conv.UnreadCount > 0)
+        {
+            await _chatRepo.MarkConversationReadAsync(conv.Id);
+            await RefreshConversationsAsync();
+        }
     }
 
     [RelayCommand]

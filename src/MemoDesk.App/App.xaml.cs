@@ -133,6 +133,27 @@ public partial class App : WpfApplication
             try { await shareServer.EnsureStateAsync(); } catch (Exception ex) { Log.Warning(ex, "LAN share server não iniciado."); }
 
             var p2pMessenger = sp.GetRequiredService<IP2pMessengerService>();
+            p2pMessenger.MessageReceived += (_, msg) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    var isLookingAtChat = _mainWindow is not null &&
+                                          _mainWindow.IsVisible &&
+                                          _mainWindow.IsActive &&
+                                          mainVm.IsMessengerView;
+                    if (isLookingAtChat) return;
+
+                    var preview = msg.Kind switch
+                    {
+                        Core.Enums.ChatMessageKind.File => $"📎 Arquivo: {msg.FileName}",
+                        Core.Enums.ChatMessageKind.NoteShare => $"📝 Nota: {msg.SharedNoteTitle}",
+                        _ => msg.TextContent
+                    };
+                    if (preview.Length > 120) preview = preview[..117] + "...";
+
+                    _trayIcon?.ShowBalloon($"Nova mensagem de {msg.SenderName}", preview);
+                });
+            };
             try { await p2pMessenger.StartAsync(); } catch (Exception ex) { Log.Warning(ex, "P2P Messenger não iniciado."); }
 
             InitializeTrayAndHotkeys(sp, mainVm, widgetManager, settings);
@@ -186,6 +207,11 @@ public partial class App : WpfApplication
         _trayIcon.RestoreWidgetsRequested += () => Dispatcher.InvokeAsync(() => widgetManager.RestoreOpenWidgetsAsync());
         _trayIcon.HideWidgetsRequested += () => Dispatcher.Invoke(() => widgetManager.ToggleAllWidgetsVisibility());
         _trayIcon.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
+        _trayIcon.BalloonClicked += () => Dispatcher.InvokeAsync(async () =>
+        {
+            ShowMainWindow();
+            await mainVm.NavigateCommand.ExecuteAsync("Messenger");
+        });
         _trayIcon.Initialize();
 
         _hotkeys = sp.GetRequiredService<GlobalHotkeyService>();

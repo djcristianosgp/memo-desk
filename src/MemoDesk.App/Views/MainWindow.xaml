@@ -475,12 +475,22 @@
                                      Background="Transparent" BorderThickness="0">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Width="230" Margin="0,3">
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource PrimaryBrush}" CornerRadius="999" Padding="6,1"
-                                                    Visibility="{Binding UnreadCount, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                <TextBlock Text="{Binding UnreadCount}" Foreground="{DynamicResource OnPrimaryBrush}" FontSize="10" FontWeight="Bold" />
+                                        <DockPanel Width="230" Margin="0,4">
+                                            <Border DockPanel.Dock="Right" Background="{DynamicResource PrimaryBrush}" CornerRadius="999" Padding="7,2">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding UnreadCount}" Value="0">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding UnreadCount}" Foreground="{DynamicResource OnPrimaryBrush}" FontSize="11" FontWeight="Bold" />
                                             </Border>
-                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource OnSurfaceBrush}" />
+                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}"
+                                                       VerticalAlignment="Center" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>

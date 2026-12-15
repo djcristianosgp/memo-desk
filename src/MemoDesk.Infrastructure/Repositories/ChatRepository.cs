@@ -15,7 +15,8 @@ public sealed class ChatRepository(IDbContextFactory<MemoDeskDbContext> dbFactor
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.ChatConversations
             .AsNoTracking()
-            .OrderByDescending(c => c.LastMessageAtUtc)
+            .OrderByDescending(c => c.UnreadCount > 0)
+            .ThenByDescending(c => c.LastMessageAtUtc)
             .ToListAsync(ct);
     }
 
