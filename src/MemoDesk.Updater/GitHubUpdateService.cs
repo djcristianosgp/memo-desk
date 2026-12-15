@@ -78,8 +78,12 @@ public sealed class GitHubUpdateService(
                 notes = await TryFetchChangelogNotesAsync(latestSemVer.ToString(), ct) ?? notes;
             }
 
+            var isReadyUpdate = isNewer &&
+                                !string.IsNullOrWhiteSpace(installerAsset?.BrowserDownloadUrl) &&
+                                !string.IsNullOrWhiteSpace(expectedSha);
+
             return new UpdateCheckResult(
-                isNewer,
+                isReadyUpdate,
                 currentSemVer.ToString(),
                 latestSemVer.ToString(),
                 release.PublishedAt,
@@ -100,11 +104,11 @@ public sealed class GitHubUpdateService(
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(update.InstallerDownloadUrl) ||
-            !update.InstallerDownloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-        {
+        if (string.IsNullOrWhiteSpace(update.InstallerDownloadUrl))
+            throw new InvalidOperationException("O instalador desta versão ainda não foi anexado à release no GitHub. Tente novamente em alguns instantes.");
+
+        if (!update.InstallerDownloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("URL do instalador inválida ou insegura (somente HTTPS é permitido).");
-        }
 
         if (string.IsNullOrWhiteSpace(update.ExpectedSha256))
             throw new InvalidOperationException("Hash SHA-256 de verificação não disponível para esta release.");
