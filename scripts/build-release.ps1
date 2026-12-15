@@ -18,4 +18,13 @@ dotnet publish (Join-Path $root "src\MemoDesk.App\MemoDesk.App.csproj") `
     -p:IncludeSourceRevisionInInformationalVersion=false `
     -o $publishDir
 
+dotnet publish (Join-Path $root "src\MemoDesk.Launcher\MemoDesk.Launcher.csproj") `
+    --configuration Release `
+    --runtime $Runtime `
+    --self-contained true `
+    -p:PublishSingleFile=false `
+    -p:Version=$Version `
+    -p:IncludeSourceRevisionInInformationalVersion=false `
+    -o $publishDir
+
 Write-Host "Publicado em $publishDir"

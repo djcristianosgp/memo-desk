@@ -2,6 +2,7 @@
 #define MyAppPublisher "MemoDesk Contributors"
 #define MyAppURL "https://github.com/djcristianosgp/memo-desk"
 #define MyAppExeName "MemoDesk.App.exe"
+#define MyLauncherExeName "MemoDesk.Launcher.exe"
 
 #ifndef MyAppVersion
   #define MyAppVersion "0.1.0"
@@ -45,12 +46,12 @@ Name: "startupicon"; Description: "Iniciar o MemoDesk automaticamente com o Wind
 Source: "..\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyLauncherExeName}"
 Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyLauncherExeName}"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "MemoDesk"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: startupicon
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "MemoDesk"; ValueData: """{app}\{#MyLauncherExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: startupicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Executar {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyLauncherExeName}"; Description: "Executar {#MyAppName}"; Flags: nowait postinstall skipifsilent
