@@ -20,7 +20,7 @@ public sealed class AppSettings
 
     // Backup Policy
     public bool AutoBackupEnabled { get; set; } = true;
-    public int MaxBackupRetentionCount { get; set; } = 15;
+    public int MaxBackupRetentionCount { get; set; } = 5;
     public DateTime? LastBackupAtUtc { get; set; }
 
     // Local Network Sharing & P2P Messenger Identity

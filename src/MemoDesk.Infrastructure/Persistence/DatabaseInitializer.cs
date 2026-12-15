@@ -19,11 +19,20 @@ public sealed class DatabaseInitializer(
         {
             try
             {
-                await backupService.CreateBackupAsync("pre-migration", ct);
+                await using var checkDb = await dbFactory.CreateDbContextAsync(ct);
+                var pending = await checkDb.Database.GetPendingMigrationsAsync(ct);
+                if (pending.Any())
+                {
+                    await backupService.CreateBackupAsync("pre-migration", ct);
+                }
+                else
+                {
+                    await backupService.EnforceRetentionPolicyAsync(5, ct);
+                }
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Não foi possível criar backup pré-migração.");
+                logger.LogWarning(ex, "Não foi possível verificar ou criar backup pré-migração.");
             }
         }
 

@@ -80,7 +80,7 @@ public sealed class BackupService(
         if (!Directory.Exists(paths.BackupsDirectory)) return [];
         return new DirectoryInfo(paths.BackupsDirectory)
             .GetFiles("memodesk-*.db")
-            .OrderByDescending(f => f.CreationTimeUtc)
+            .OrderByDescending(f => f.LastWriteTimeUtc)
             .ToList();
     }
 
