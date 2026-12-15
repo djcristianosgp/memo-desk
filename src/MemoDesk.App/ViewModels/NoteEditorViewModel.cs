@@ -15,9 +15,12 @@ using WpfApplication = System.Windows.Application;
 
 namespace MemoDesk.App.ViewModels;
 
+public sealed record CategoryChoice(Guid? Id, string Name);
+
 public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
 {
     private readonly IMemoRepository _repo;
+    private readonly ICategoryRepository _categoryRepo;
     private readonly IAttachmentService _attachments;
     private readonly ILocalShareServer _shareServer;
     private readonly INoteSyncBus _syncBus;
@@ -32,6 +35,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _title = string.Empty;
     [ObservableProperty] private string _plainTextContent = string.Empty;
     [ObservableProperty] private string _richContent = string.Empty;
+    [ObservableProperty] private Guid? _categoryId;
     [ObservableProperty] private string _tags = string.Empty;
     [ObservableProperty] private MemoItemType _itemType;
     [ObservableProperty] private NoteColorPreset _colorPreset;
@@ -60,6 +64,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<ChecklistItem> ChecklistItems { get; } = [];
     public ObservableCollection<MemoAttachment> Attachments { get; } = [];
+    public ObservableCollection<CategoryChoice> Categories { get; } = [];
 
     public int CompletedCount => ChecklistItems.Count(c => c.IsCompleted);
     public int TotalCount => ChecklistItems.Count;
@@ -75,6 +80,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
     public NoteEditorViewModel(
         MemoItem item,
         IMemoRepository repo,
+        ICategoryRepository categoryRepo,
         IAttachmentService attachments,
         ILocalShareServer shareServer,
         INoteSyncBus syncBus,
@@ -83,6 +89,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
     {
         Model = item;
         _repo = repo;
+        _categoryRepo = categoryRepo;
         _attachments = attachments;
         _shareServer = shareServer;
         _syncBus = syncBus;
@@ -90,8 +97,30 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
         _themeService = themeService;
 
         LoadFromModel(item);
+        _ = LoadCategoriesAsync();
         _syncBus.NoteChanged += OnExternalNoteChanged;
         _themeService.ThemeChanged += OnThemeChanged;
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        var cats = await _categoryRepo.GetAllAsync();
+        WpfApplication.Current?.Dispatcher.Invoke(() =>
+        {
+            _suppressAutoSave = true;
+            try
+            {
+                Categories.Clear();
+                Categories.Add(new CategoryChoice(null, "Sem categoria"));
+                foreach (var c in cats)
+                    Categories.Add(new CategoryChoice(c.Id, c.Name));
+                OnPropertyChanged(nameof(CategoryId));
+            }
+            finally
+            {
+                _suppressAutoSave = false;
+            }
+        });
     }
 
     private void OnThemeChanged(object? sender, bool isDark)
@@ -118,6 +147,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
             Title = item.Title;
             PlainTextContent = item.PlainTextContent;
             RichContent = item.RichContent;
+            CategoryId = item.CategoryId;
             Tags = item.Tags;
             ItemType = item.Type;
             ColorPreset = item.ColorPreset;
@@ -167,6 +197,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
     partial void OnTitleChanged(string value) => ScheduleAutoSave();
     partial void OnPlainTextContentChanged(string value) => ScheduleAutoSave();
     partial void OnRichContentChanged(string value) => ScheduleAutoSave();
+    partial void OnCategoryIdChanged(Guid? value) => ScheduleAutoSave();
     partial void OnTagsChanged(string value) => ScheduleAutoSave();
     partial void OnFontFamilyChanged(string value) => ScheduleAutoSave();
     partial void OnFontSizeChanged(double value) => ScheduleAutoSave();
@@ -245,6 +276,7 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
         Model.Title = string.IsNullOrWhiteSpace(Title) ? "Sem título" : Title.Trim();
         Model.PlainTextContent = PlainTextContent;
         Model.RichContent = RichContent;
+        Model.CategoryId = CategoryId;
         Model.Tags = Tags;
         Model.Type = ItemType;
         Model.ColorPreset = ColorPreset;
@@ -267,6 +299,12 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
         Model.WidgetWidth = WidgetWidth;
         Model.WidgetHeight = WidgetHeight;
         Model.ChecklistItems = ChecklistItems.ToList();
+    }
+
+    [RelayCommand]
+    private void SetCategory(Guid? categoryId)
+    {
+        CategoryId = categoryId;
     }
 
     [RelayCommand]

@@ -167,7 +167,7 @@
                                 <Button Content="☰ Criar checklist" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
                                         Command="{Binding CreateChecklistCommand}" />
                                 <Button Content="☑ Criar tarefa" Style="{StaticResource SecondaryButtonStyle}"
-                                        Command="{Binding CreateTaskAsyncCommand}" />
+                                        Command="{Binding CreateTaskCommand}" />
                             </StackPanel>
 
                             <Grid MaxWidth="420" HorizontalAlignment="Left" Width="380">
@@ -177,8 +177,21 @@
                                          Padding="12,8,64,8" />
                                 <TextBlock Text="Pesquisar notas, tarefas ou tags..."
                                            IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,0,0"
-                                           Foreground="{DynamicResource OnSurfaceVariantBrush}" FontSize="12"
-                                           Visibility="{Binding SearchText, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                                           Foreground="{DynamicResource OnSurfaceVariantBrush}" FontSize="12">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
                                         Background="{DynamicResource SurfaceContainerBrush}" CornerRadius="4" Padding="6,2">
                                     <TextBlock Text="Ctrl+K" FontFamily="{StaticResource MonoFont}" FontSize="10"
@@ -332,11 +345,21 @@
 
                                             <!-- Card Body -->
                                             <StackPanel Grid.Row="1" Margin="14,10">
-                                                <TextBlock Text="{Binding PlainTextContent}" TextWrapping="Wrap" MaxHeight="82"
+                                                <TextBlock Text="{Binding PlainTextContent}" TextWrapping="Wrap" MaxHeight="76"
                                                            TextTrimming="CharacterEllipsis" FontSize="13"
                                                            Foreground="{DynamicResource OnSurfaceBrush}" />
                                                 <TextBlock Text="{Binding Tags}" FontSize="11" Margin="0,6,0,0"
                                                            Foreground="{DynamicResource OnSurfaceVariantBrush}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="Categoria:" FontSize="11" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,6,0" />
+                                                    <ComboBox Width="140" Height="24" FontSize="11"
+                                                              ItemsSource="{Binding DataContext.CategoryChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              DisplayMemberPath="Name"
+                                                              SelectedValuePath="Id"
+                                                              SelectedValue="{Binding CategoryId, Mode=OneWay}"
+                                                              SelectionChanged="OnCardCategorySelectionChanged" />
+                                                </StackPanel>
                                             </StackPanel>
 
                                             <!-- Card Footer -->

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using MemoDesk.App.ViewModels;
+using MemoDesk.Core.Entities;
 using MemoDesk.Core.Interfaces;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
@@ -43,6 +45,14 @@ public partial class MainWindow : Window
             return;
         }
         base.OnClosing(e);
+    }
+
+    private async void OnCardCategorySelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.ComboBox { IsDropDownOpen: true, DataContext: MemoItem item, SelectedValue: var val })
+        {
+            await _vm.ChangeItemCategoryAsync(item, val as Guid?);
+        }
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

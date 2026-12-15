@@ -76,6 +76,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<MemoItem> Items { get; } = [];
     public ObservableCollection<CategoryItemViewModel> Categories { get; } = [];
+    public ObservableCollection<CategoryChoice> CategoryChoices { get; } = [];
     public ObservableCollection<ConnectedPeerInfo> ConnectedPeers { get; } = [];
 
     public bool IsSettingsView => CurrentSection == NavSection.Settings;
@@ -159,10 +160,13 @@ public sealed partial class MainViewModel : ObservableObject
         var cats = await _categoryRepo.GetAllAsync();
         var counts = await _categoryRepo.GetActiveCountsAsync();
         Categories.Clear();
+        CategoryChoices.Clear();
+        CategoryChoices.Add(new CategoryChoice(null, "Sem categoria"));
         foreach (var cat in cats)
         {
             counts.TryGetValue(cat.Id, out var cnt);
             Categories.Add(new CategoryItemViewModel(cat.Id, cat.Name, cat.ColorHex, cnt));
+            CategoryChoices.Add(new CategoryChoice(cat.Id, cat.Name));
         }
     }
 
@@ -324,6 +328,14 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (item is null) return;
         item.IsFavorite = !item.IsFavorite;
+        await _memoRepo.UpdateAsync(item, checkConcurrency: false);
+        _syncBus.Publish(item.Id, NoteChangeKind.Updated);
+    }
+
+    public async Task ChangeItemCategoryAsync(MemoItem item, Guid? categoryId)
+    {
+        if (item.CategoryId == categoryId) return;
+        item.CategoryId = categoryId;
         await _memoRepo.UpdateAsync(item, checkConcurrency: false);
         _syncBus.Publish(item.Id, NoteChangeKind.Updated);
     }

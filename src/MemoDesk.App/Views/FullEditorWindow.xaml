@@ -116,12 +116,25 @@
                              Foreground="{Binding EffectiveBodyTextHex, Converter={StaticResource HexToBrushConverter}}"
                              Margin="0,0,0,8" />
 
-                    <TextBox Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Tags separadas por vírgula"
-                             FontSize="12"
-                             Background="Transparent" BorderThickness="0"
-                             Foreground="{DynamicResource OnSurfaceVariantBrush}"
-                             Margin="0,0,0,12" />
+                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,12">
+                        <TextBlock Text="Categoria:" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,8,0" />
+                        <ComboBox Width="170" Height="28"
+                                  ItemsSource="{Binding Categories}"
+                                  DisplayMemberPath="Name"
+                                  SelectedValuePath="Id"
+                                  SelectedValue="{Binding CategoryId}"
+                                  Margin="0,0,16,0" />
+                        <TextBlock Text="Tags:" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="200"
+                                 ToolTip="Tags separadas por vírgula"
+                                 FontSize="12"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="{DynamicResource OnSurfaceVariantBrush}"
+                                 VerticalAlignment="Center" />
+                    </WrapPanel>
 
                     <!-- Task Metadata (if Task) -->
                     <Border Background="{DynamicResource SurfaceContainerLowBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,14"

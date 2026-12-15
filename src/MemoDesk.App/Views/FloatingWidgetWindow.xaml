@@ -77,6 +77,15 @@
                                     <MenuItem Header="Personalizar widget..." Command="{Binding OpenCustomizationCommand}" />
                                     <MenuItem Header="Abrir no editor completo" Command="{Binding OpenInFullEditorCommand}" />
                                     <MenuItem Header="Alternar tipo (Nota / Checklist)" Click="OnSwitchTypeClick" />
+                                    <MenuItem Header="Categoria" ItemsSource="{Binding Categories}">
+                                        <MenuItem.ItemContainerStyle>
+                                            <Style TargetType="MenuItem">
+                                                <Setter Property="Header" Value="{Binding Name}" />
+                                                <Setter Property="Command" Value="{Binding DataContext.SetCategoryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                <Setter Property="CommandParameter" Value="{Binding Id}" />
+                                            </Style>
+                                        </MenuItem.ItemContainerStyle>
+                                    </MenuItem>
                                     <Separator />
                                     <MenuItem Header="Compartilhar na rede local" IsCheckable="True" IsChecked="{Binding IsShared, Mode=OneWay}"
                                               Command="{Binding ToggleShareCommand}" />

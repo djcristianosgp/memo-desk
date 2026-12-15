@@ -8,6 +8,7 @@ namespace MemoDesk.App.Services;
 
 public sealed class WidgetManagerService(
     IMemoRepository memoRepo,
+    ICategoryRepository categoryRepo,
     IAttachmentService attachmentService,
     ILocalShareServer shareServer,
     INoteSyncBus syncBus,
@@ -128,5 +129,5 @@ public sealed class WidgetManagerService(
     }
 
     private NoteEditorViewModel CreateEditorVm(MemoItem note) =>
-        new(note, memoRepo, attachmentService, shareServer, syncBus, this, themeService);
+        new(note, memoRepo, categoryRepo, attachmentService, shareServer, syncBus, this, themeService);
 }
