@@ -24,7 +24,12 @@ public sealed class GitHubUpdateService(
     {
         get
         {
-            var ver = Assembly.GetEntryAssembly()?.GetName().Version;
+            var entry = Assembly.GetEntryAssembly();
+            var infoVer = entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (!string.IsNullOrWhiteSpace(infoVer) && SemVer.TryParse(infoVer, out var parsed))
+                return parsed.ToString();
+
+            var ver = entry?.GetName().Version;
             return ver is null ? "0.1.0" : $"{ver.Major}.{ver.Minor}.{Math.Max(0, ver.Build)}";
         }
     }
