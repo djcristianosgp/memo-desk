@@ -64,9 +64,16 @@ public partial class FloatingWidgetWindow : Window
             {
                 OnToggleCollapseClick(sender, e);
             }
-            else
+            else if (e.LeftButton == MouseButtonState.Pressed)
             {
-                DragMove();
+                try
+                {
+                    DragMove();
+                }
+                catch (InvalidOperationException)
+                {
+                    // Ignora caso o botão do mouse seja solto antes do início do arrasto
+                }
             }
         }
     }

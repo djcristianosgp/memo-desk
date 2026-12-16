@@ -54,6 +54,22 @@ public partial class App : WpfApplication
                 retainedFileCountLimit: 14)
             .CreateLogger();
 
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log.Error(args.Exception, "Exceção não tratada na thread de interface.");
+            args.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+                Log.Fatal(ex, "Exceção fatal não tratada no domínio da aplicação.");
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error(args.Exception, "Exceção não observada em tarefa em segundo plano.");
+            args.SetObserved();
+        };
+
         var splash = new SplashWindow();
         splash.Show();
 
