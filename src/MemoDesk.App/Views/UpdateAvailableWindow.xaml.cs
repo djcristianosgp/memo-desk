@@ -96,11 +96,10 @@ public partial class UpdateAvailableWindow : Window
             UpdateNowButton.IsEnabled = true;
             LaterButton.IsEnabled = true;
             ProgressStatusText.Text = $"Erro: {ex.Message}";
-            System.Windows.MessageBox.Show(
+            AppDialog.ShowError(
                 $"Não foi possível concluir a atualização:\n{ex.Message}",
                 "Erro na atualização — MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                this);
         }
     }
 }

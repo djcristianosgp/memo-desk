@@ -1,0 +1,111 @@
+<Window x:Class="MemoDesk.App.Views.AppDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MemoDesk"
+        Width="460"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Border Margin="12"
+            CornerRadius="12"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource OutlineVariantBrush}"
+            BorderThickness="1"
+            Effect="{StaticResource WidgetShadow}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Custom Titlebar -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource SurfaceContainerLowBrush}"
+                    BorderBrush="{DynamicResource OutlineVariantBrush}"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="12,12,0,0"
+                    Padding="16,10"
+                    MouseLeftButtonDown="OnTitleBarMouseDown">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Content="✕"
+                            Style="{StaticResource IconButtonStyle}"
+                            Width="26" Height="26"
+                            ToolTip="Fechar"
+                            Click="OnCloseClick" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="20" Height="20" CornerRadius="5" Background="{DynamicResource PrimaryBrush}" Margin="0,0,8,0">
+                            <Image Source="pack://application:,,,/Assets/memodesk.ico" Width="13" Height="13" />
+                        </Border>
+                        <TextBlock x:Name="TitleText"
+                                   Text="MemoDesk"
+                                   FontFamily="{StaticResource DisplayFont}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource OnSurfaceBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Message Body -->
+            <Grid Grid.Row="1" Margin="20,20,20,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="IconBadge"
+                        Grid.Column="0"
+                        Width="40" Height="40"
+                        CornerRadius="10"
+                        VerticalAlignment="Top"
+                        Margin="0,0,14,0">
+                    <TextBlock x:Name="IconGlyph"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+
+                <TextBlock x:Name="MessageText"
+                           Grid.Column="1"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"
+                           FontFamily="{StaticResource BodyFont}"
+                           FontSize="13.5"
+                           LineHeight="20"
+                           Foreground="{DynamicResource OnSurfaceBrush}" />
+            </Grid>
+
+            <!-- Action Footer -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource SurfaceContainerLowBrush}"
+                    BorderBrush="{DynamicResource OutlineVariantBrush}"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,12,12"
+                    Padding="20,12">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="SecondaryButton"
+                            Content="Não"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="16,7"
+                            Margin="0,0,8,0"
+                            IsCancel="True"
+                            Click="OnSecondaryClick" />
+                    <Button x:Name="PrimaryButton"
+                            Content="Sim"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="18,7"
+                            IsDefault="True"
+                            Click="OnPrimaryClick" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

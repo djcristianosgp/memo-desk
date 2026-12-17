@@ -247,14 +247,13 @@ public sealed partial class NoteEditorViewModel : ObservableObject, IDisposable
             WpfApplication.Current?.Dispatcher.Invoke(() =>
             {
                 SavingStatusText = "Conflito de edição detectado";
-                var result = System.Windows.MessageBox.Show(
+                var overwrite = Views.AppDialog.Confirm(
                     "Esta nota foi alterada em outro dispositivo na rede local.\n\n" +
                     "Clique em SIM para manter suas alterações locais (sobrescrever) ou NÃO para recarregar a versão da rede.",
                     "Conflito de Edição — MemoDesk",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+                    Views.AppDialogKind.Warning);
 
-                if (result == MessageBoxResult.Yes && ex.CurrentDatabaseItem is not null)
+                if (overwrite && ex.CurrentDatabaseItem is not null)
                 {
                     Model.Version = ex.CurrentDatabaseItem.Version;
                     _ = SaveNowAsync(CancellationToken.None);

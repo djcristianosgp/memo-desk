@@ -5,9 +5,16 @@ using WpfApplication = System.Windows.Application;
 
 namespace MemoDesk.App.Services;
 
+public enum TrayBalloonTarget
+{
+    Messenger,
+    Reminders
+}
+
 public sealed class TrayIconService : IDisposable
 {
     private NotifyIcon? _notifyIcon;
+    private TrayBalloonTarget _lastBalloonTarget = TrayBalloonTarget.Messenger;
 
     public event Action? OpenCentralRequested;
     public event Action? QuickMessageRequested;
@@ -16,7 +23,7 @@ public sealed class TrayIconService : IDisposable
     public event Action? RestoreWidgetsRequested;
     public event Action? HideWidgetsRequested;
     public event Action? ExitRequested;
-    public event Action? BalloonClicked;
+    public event Action<TrayBalloonTarget>? BalloonClicked;
 
     public void Initialize()
     {
@@ -51,12 +58,17 @@ public sealed class TrayIconService : IDisposable
             Visible = true
         };
         _notifyIcon.DoubleClick += (_, _) => OpenCentralRequested?.Invoke();
-        _notifyIcon.BalloonTipClicked += (_, _) => BalloonClicked?.Invoke();
+        _notifyIcon.BalloonTipClicked += (_, _) => BalloonClicked?.Invoke(_lastBalloonTarget);
     }
 
-    public void ShowBalloon(string title, string message, ToolTipIcon icon = ToolTipIcon.Info)
+    public void ShowBalloon(
+        string title,
+        string message,
+        ToolTipIcon icon = ToolTipIcon.Info,
+        TrayBalloonTarget target = TrayBalloonTarget.Messenger)
     {
-        _notifyIcon?.ShowBalloonTip(4000, title, message, icon);
+        _lastBalloonTarget = target;
+        _notifyIcon?.ShowBalloonTip(5000, title, message, icon);
     }
 
     public void Dispose()

@@ -36,7 +36,7 @@ public partial class CreateTaskFromMessageWindow : Window
         var title = TitleBox.Text.Trim();
         if (string.IsNullOrEmpty(title))
         {
-            System.Windows.MessageBox.Show("Informe o título da tarefa.", "MemoDesk", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo("Informe o título da tarefa.", "MemoDesk", this);
             return;
         }
 

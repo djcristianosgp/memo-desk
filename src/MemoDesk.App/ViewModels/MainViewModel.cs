@@ -23,6 +23,7 @@ public enum NavSection
     Archived,
     Shared,
     Messenger,
+    Reminders,
     Category,
     Settings
 }
@@ -31,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly IMemoRepository _memoRepo;
     private readonly ICategoryRepository _categoryRepo;
+    private readonly IReminderRepository _reminderRepo;
     private readonly ISettingsService _settingsService;
     private readonly IBackupService _backupService;
     private readonly ILocalShareServer _shareServer;
@@ -59,7 +61,24 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private int _favoritesCount;
     [ObservableProperty] private int _archivedCount;
     [ObservableProperty] private int _sharedCount;
+    [ObservableProperty] private int _activeRemindersCount;
     [ObservableProperty] private string _itemsCountLabel = "Exibindo 0 itens";
+
+    // Reminders
+    [ObservableProperty] private string _newReminderTitle = string.Empty;
+    [ObservableProperty] private string _newReminderDescription = string.Empty;
+    [ObservableProperty] private DateTime _newReminderDate = DateTime.Today;
+    [ObservableProperty] private string _newReminderTime = DateTime.Now.AddMinutes(15).ToString("HH:mm");
+    [ObservableProperty] private ReminderRecurrence _newReminderRecurrence = ReminderRecurrence.None;
+    [ObservableProperty] private bool _showCompletedReminders = true;
+
+    public IReadOnlyList<RecurrenceChoice> RecurrenceChoices { get; } =
+    [
+        new(ReminderRecurrence.None, "Uma vez"),
+        new(ReminderRecurrence.Daily, "Diário"),
+        new(ReminderRecurrence.Weekly, "Semanal"),
+        new(ReminderRecurrence.Monthly, "Mensal")
+    ];
 
     // Settings
     [ObservableProperty] private string _userName = string.Empty;
@@ -116,6 +135,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _shareServerStatusText = "Servidor local inativo";
 
     public ObservableCollection<MemoItem> Items { get; } = [];
+    public ObservableCollection<Reminder> Reminders { get; } = [];
     public ObservableCollection<CategoryItemViewModel> Categories { get; } = [];
     public ObservableCollection<CategoryChoice> CategoryChoices { get; } = [];
     public ObservableCollection<ConnectedPeerInfo> ConnectedPeers { get; } = [];
@@ -123,7 +143,8 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsSettingsView => CurrentSection == NavSection.Settings;
     public bool IsSharedView => CurrentSection == NavSection.Shared;
     public bool IsMessengerView => CurrentSection == NavSection.Messenger;
-    public bool IsContentListView => !IsSettingsView && !IsMessengerView;
+    public bool IsRemindersView => CurrentSection == NavSection.Reminders;
+    public bool IsContentListView => !IsSettingsView && !IsMessengerView && !IsRemindersView;
     public string AppVersion => _updateService.CurrentVersion;
 
     public MessengerViewModel Messenger { get; }
@@ -131,6 +152,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(
         IMemoRepository memoRepo,
         ICategoryRepository categoryRepo,
+        IReminderRepository reminderRepo,
         ISettingsService settingsService,
         IBackupService backupService,
         ILocalShareServer shareServer,
@@ -145,6 +167,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _memoRepo = memoRepo;
         _categoryRepo = categoryRepo;
+        _reminderRepo = reminderRepo;
         _settingsService = settingsService;
         _backupService = backupService;
         _shareServer = shareServer;
@@ -237,7 +260,123 @@ public sealed partial class MainViewModel : ObservableObject
     {
         await RefreshStatsAndCategoriesAsync();
         await RefreshItemsAsync();
+        await RefreshRemindersAsync();
         RefreshShareStatus();
+    }
+
+    partial void OnShowCompletedRemindersChanged(bool value) => _ = RefreshRemindersAsync();
+
+    [RelayCommand]
+    public async Task RefreshRemindersAsync()
+    {
+        var list = await _reminderRepo.GetAllAsync(ShowCompletedReminders);
+        Reminders.Clear();
+        foreach (var r in list)
+            Reminders.Add(r);
+
+        ActiveRemindersCount = await _reminderRepo.GetActiveCountAsync();
+    }
+
+    [RelayCommand]
+    private void SetReminderPreset(string preset)
+    {
+        var target = preset switch
+        {
+            "15m" => DateTime.Now.AddMinutes(15),
+            "1h" => DateTime.Now.AddHours(1),
+            "tomorrow" => DateTime.Today.AddDays(1).AddHours(9),
+            _ => DateTime.Now.AddMinutes(15)
+        };
+        NewReminderDate = target.Date;
+        NewReminderTime = target.ToString("HH:mm");
+    }
+
+    [RelayCommand]
+    private async Task CreateReminderAsync()
+    {
+        var title = NewReminderTitle.Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            Views.AppDialog.ShowInfo("Informe o título do lembrete.", "Lembretes — MemoDesk");
+            return;
+        }
+
+        if (!TimeSpan.TryParse(NewReminderTime.Trim(), out var timeOfDay) ||
+            timeOfDay < TimeSpan.Zero || timeOfDay >= TimeSpan.FromDays(1))
+        {
+            Views.AppDialog.ShowWarning(
+                "Informe um horário válido no formato HH:mm (ex.: 14:30).",
+                "Lembretes — MemoDesk");
+            return;
+        }
+
+        var localAt = DateTime.SpecifyKind(NewReminderDate.Date.Add(timeOfDay), DateTimeKind.Local);
+        await _reminderRepo.CreateAsync(new Reminder
+        {
+            Title = title,
+            Description = NewReminderDescription.Trim(),
+            RemindAtUtc = localAt.ToUniversalTime(),
+            Recurrence = NewReminderRecurrence
+        });
+
+        NewReminderTitle = string.Empty;
+        NewReminderDescription = string.Empty;
+        NewReminderRecurrence = ReminderRecurrence.None;
+        await RefreshRemindersAsync();
+    }
+
+    [RelayCommand]
+    private async Task CompleteReminderAsync(Reminder? reminder)
+    {
+        if (reminder is null) return;
+
+        if (!reminder.IsCompleted && reminder.Recurrence != ReminderRecurrence.None)
+        {
+            var nextLocal = reminder.Recurrence switch
+            {
+                ReminderRecurrence.Daily => reminder.RemindAtLocal.AddDays(1),
+                ReminderRecurrence.Weekly => reminder.RemindAtLocal.AddDays(7),
+                ReminderRecurrence.Monthly => reminder.RemindAtLocal.AddMonths(1),
+                _ => reminder.RemindAtLocal
+            };
+            reminder.RemindAtUtc = DateTime.SpecifyKind(nextLocal, DateTimeKind.Local).ToUniversalTime();
+            reminder.LastTriggeredAtUtc = null;
+            reminder.IsCompleted = false;
+            reminder.CompletedAtUtc = null;
+        }
+        else
+        {
+            reminder.IsCompleted = !reminder.IsCompleted;
+            reminder.CompletedAtUtc = reminder.IsCompleted ? DateTime.UtcNow : null;
+        }
+
+        await _reminderRepo.UpdateAsync(reminder);
+        await RefreshRemindersAsync();
+    }
+
+    [RelayCommand]
+    private async Task SnoozeReminderAsync(Reminder? reminder)
+    {
+        if (reminder is null) return;
+        reminder.IsCompleted = false;
+        reminder.CompletedAtUtc = null;
+        reminder.LastTriggeredAtUtc = null;
+        reminder.RemindAtUtc = DateTime.UtcNow.AddMinutes(10);
+        await _reminderRepo.UpdateAsync(reminder);
+        await RefreshRemindersAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteReminderAsync(Reminder? reminder)
+    {
+        if (reminder is null) return;
+        if (!Views.AppDialog.Confirm(
+                $"Deseja excluir o lembrete \"{reminder.Title}\"?",
+                "Excluir lembrete — MemoDesk"))
+            return;
+
+        await _reminderRepo.DeleteAsync(reminder.Id);
+        await RefreshRemindersAsync();
     }
 
     private async Task RefreshStatsAndCategoriesAsync()
@@ -329,6 +468,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(IsSettingsView));
             OnPropertyChanged(nameof(IsSharedView));
             OnPropertyChanged(nameof(IsMessengerView));
+            OnPropertyChanged(nameof(IsRemindersView));
             OnPropertyChanged(nameof(IsContentListView));
             if (sec == NavSection.Messenger)
                 await Messenger.RefreshShareableNotesAsync();
@@ -344,6 +484,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsSettingsView));
         OnPropertyChanged(nameof(IsSharedView));
         OnPropertyChanged(nameof(IsMessengerView));
+        OnPropertyChanged(nameof(IsRemindersView));
         OnPropertyChanged(nameof(IsContentListView));
         await RefreshItemsAsync();
     }
@@ -464,12 +605,10 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task DeleteItemAsync(MemoItem? item)
     {
         if (item is null) return;
-        var confirm = System.Windows.MessageBox.Show(
-            $"Deseja excluir \"{item.Title}\"?",
-            "Confirmar exclusão — MemoDesk",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!Views.AppDialog.Confirm(
+                $"Deseja excluir \"{item.Title}\"?",
+                "Confirmar exclusão — MemoDesk"))
+            return;
 
         await _widgetManager.CloseWidgetAsync(item.Id);
         await _memoRepo.SoftDeleteAsync(item.Id);
@@ -499,12 +638,10 @@ public sealed partial class MainViewModel : ObservableObject
         var count = await _categoryRepo.CountItemsByCategoryAsync(cat.Id);
         if (count == 0)
         {
-            var confirm = System.Windows.MessageBox.Show(
-                $"Deseja excluir a categoria \"{cat.Name}\"?",
-                "Excluir categoria — MemoDesk",
-                System.Windows.MessageBoxButton.YesNo,
-                System.Windows.MessageBoxImage.Question);
-            if (confirm != System.Windows.MessageBoxResult.Yes) return;
+            if (!Views.AppDialog.Confirm(
+                    $"Deseja excluir a categoria \"{cat.Name}\"?",
+                    "Excluir categoria — MemoDesk"))
+                return;
 
             await _categoryRepo.DeleteAsync(cat.Id);
         }
@@ -583,11 +720,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         var path = await _backupService.CreateBackupToAsync(dialog.FileName);
         LastBackupLabel = $"Último backup: {DateTime.Now:dd/MM/yyyy HH:mm}";
-        System.Windows.MessageBox.Show(
+        Views.AppDialog.ShowInfo(
             $"Backup criado com sucesso em:\n{path}",
-            "Backup — MemoDesk",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+            "Backup — MemoDesk");
     }
 
     [RelayCommand]
@@ -601,12 +736,11 @@ public sealed partial class MainViewModel : ObservableObject
         };
         if (dialog.ShowDialog() != true) return;
 
-        var confirm = System.Windows.MessageBox.Show(
-            "Restaurar este backup substituirá os dados atuais. Deseja continuar?",
-            "Restaurar backup — MemoDesk",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!Views.AppDialog.Confirm(
+                "Restaurar este backup substituirá os dados atuais. Deseja continuar?",
+                "Restaurar backup — MemoDesk",
+                Views.AppDialogKind.Warning))
+            return;
 
         await _backupService.RestoreBackupAsync(dialog.FileName);
         await RefreshDataAsync();
@@ -692,3 +826,4 @@ public sealed record CategoryItemViewModel(Guid Id, string Name, string ColorHex
 public sealed record PresenceChoice(UserPresenceStatus Status, string Label, string ColorHex);
 public sealed record StartupModeChoice(StartupWindowMode Mode, string Label);
 public sealed record UpdateIntervalChoice(int Hours, string Label);
+public sealed record RecurrenceChoice(ReminderRecurrence Value, string Label);

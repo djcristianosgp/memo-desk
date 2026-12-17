@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddSingleton<DatabaseInitializer>();
         services.AddSingleton<IMemoRepository, MemoRepository>();
         services.AddSingleton<ICategoryRepository, CategoryRepository>();
+        services.AddSingleton<IReminderRepository, ReminderRepository>();
         services.AddSingleton<IChatRepository, ChatRepository>();
         services.AddSingleton<IChatIdentityService, ChatIdentityService>();
         services.AddSingleton<IContactService, ContactService>();

@@ -547,11 +547,9 @@ public sealed partial class MessengerViewModel : ObservableObject
         };
         if (win.ShowDialog() == true)
         {
-            System.Windows.MessageBox.Show(
+            Views.AppDialog.ShowInfo(
                 "Tarefa criada e adicionada em Minhas tarefas.",
-                "MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "MemoDesk");
         }
     }
 
@@ -570,11 +568,9 @@ public sealed partial class MessengerViewModel : ObservableObject
         if (msg is null || msg.Kind != ChatMessageKind.NoteShare) return;
         if (msg.IsShareRevoked)
         {
-            System.Windows.MessageBox.Show(
+            Views.AppDialog.ShowInfo(
                 "O acesso a esta nota foi revogado pelo remetente.",
-                "Acesso revogado — MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "Acesso revogado — MemoDesk");
             return;
         }
         var win = new Views.SharedNoteViewerWindow(msg, _messenger);
@@ -614,11 +610,9 @@ public sealed partial class MessengerViewModel : ObservableObject
         var target = Conversations.FirstOrDefault(c => c.Id != SelectedConversation.Id);
         if (target is null)
         {
-            System.Windows.MessageBox.Show(
+            Views.AppDialog.ShowInfo(
                 "Não há outra conversa disponível para encaminhar.",
-                "Encaminhar — MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "Encaminhar — MemoDesk");
             return;
         }
         await _messenger.SendTextMessageAsync(target.Id, $"↪ Encaminhada de {msg.SenderName}:\n{msg.TextContent}");
@@ -632,11 +626,9 @@ public sealed partial class MessengerViewModel : ObservableObject
         var members = GroupPeerChoices.Where(p => p.IsSelected).Select(p => p.Peer).ToList();
         if (string.IsNullOrEmpty(name) || members.Count == 0)
         {
-            System.Windows.MessageBox.Show(
+            Views.AppDialog.ShowInfo(
                 "Informe o nome do grupo/canal e selecione pelo menos um usuário online.",
-                "Novo grupo ou canal — MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "Novo grupo ou canal — MemoDesk");
             return;
         }
 
@@ -726,11 +718,9 @@ public sealed partial class MessengerViewModel : ObservableObject
         var ok = await _messenger.TryConnectManualPeerAsync(ManualPeerIp.Trim(), ManualPeerPort);
         if (!ok)
         {
-            System.Windows.MessageBox.Show(
+            Views.AppDialog.ShowWarning(
                 $"Não foi possível conectar em {ManualPeerIp}:{ManualPeerPort}.",
-                "Conexão P2P — MemoDesk",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "Conexão P2P — MemoDesk");
         }
         else
         {

@@ -61,7 +61,7 @@ public partial class SetupWizardWindow : Window
         if (string.IsNullOrEmpty(name)) return;
         if (_categories.Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            System.Windows.MessageBox.Show("Já existe uma categoria com esse nome.", "MemoDesk", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.ShowInfo("Já existe uma categoria com esse nome.", "MemoDesk", this);
             return;
         }
 
@@ -105,7 +105,7 @@ public partial class SetupWizardWindow : Window
     {
         if (_step == 1 && string.IsNullOrWhiteSpace(UserNameBox.Text))
         {
-            System.Windows.MessageBox.Show("Informe um nome de usuário para continuar.", "MemoDesk", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.ShowWarning("Informe um nome de usuário para continuar.", "MemoDesk", this);
             return;
         }
 
@@ -122,12 +122,12 @@ public partial class SetupWizardWindow : Window
         {
             if (string.IsNullOrEmpty(PasswordBox1.Password))
             {
-                System.Windows.MessageBox.Show("Digite uma senha ou desative a proteção por senha.", "MemoDesk", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning("Digite uma senha ou desative a proteção por senha.", "MemoDesk", this);
                 return;
             }
             if (PasswordBox1.Password != PasswordBox2.Password)
             {
-                System.Windows.MessageBox.Show("As senhas digitadas não conferem.", "MemoDesk", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.ShowWarning("As senhas digitadas não conferem.", "MemoDesk", this);
                 return;
             }
             passwordHash = PasswordHasher.Hash(PasswordBox1.Password);

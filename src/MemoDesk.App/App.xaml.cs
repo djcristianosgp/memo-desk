@@ -86,6 +86,7 @@ public partial class App : WpfApplication
                     services.AddSingleton<ThemeService>();
                     services.AddSingleton<StartupService>();
                     services.AddSingleton<TrayIconService>();
+                    services.AddSingleton<ReminderNotificationService>();
                     services.AddSingleton<GlobalHotkeyService>();
                     services.AddSingleton<IWidgetManagerService, WidgetManagerService>();
 
@@ -296,12 +297,17 @@ public partial class App : WpfApplication
         _trayIcon.RestoreWidgetsRequested += () => Dispatcher.InvokeAsync(() => widgetManager.RestoreOpenWidgetsAsync());
         _trayIcon.HideWidgetsRequested += () => Dispatcher.Invoke(() => widgetManager.ToggleAllWidgetsVisibility());
         _trayIcon.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
-        _trayIcon.BalloonClicked += () => Dispatcher.InvokeAsync(async () =>
+        _trayIcon.BalloonClicked += target => Dispatcher.InvokeAsync(async () =>
         {
             ShowMainWindow();
-            await mainVm.NavigateCommand.ExecuteAsync("Messenger");
+            await mainVm.NavigateCommand.ExecuteAsync(
+                target == TrayBalloonTarget.Reminders ? "Reminders" : "Messenger");
         });
         _trayIcon.Initialize();
+
+        var reminderNotifier = sp.GetRequiredService<ReminderNotificationService>();
+        reminderNotifier.ReminderTriggered += _ => Dispatcher.InvokeAsync(() => mainVm.RefreshRemindersCommand.ExecuteAsync(null));
+        reminderNotifier.Start();
 
         _hotkeys = sp.GetRequiredService<GlobalHotkeyService>();
         var helper = new WindowInteropHelper(_mainWindow!);

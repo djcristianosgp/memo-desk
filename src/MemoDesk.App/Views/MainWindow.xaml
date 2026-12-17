@@ -150,6 +150,14 @@
                                                Foreground="{DynamicResource PrimaryBrush}" FontWeight="Bold" />
                                 </DockPanel>
                             </RadioButton>
+                            <RadioButton GroupName="Nav" Style="{StaticResource SidebarNavRadioStyle}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="Reminders">
+                                <DockPanel Width="192">
+                                    <TextBlock Text="🔔  Lembretes" />
+                                    <TextBlock Text="{Binding ActiveRemindersCount}" HorizontalAlignment="Right" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               Foreground="{DynamicResource WarningBrush}" FontWeight="Bold" />
+                                </DockPanel>
+                            </RadioButton>
 
                             <!-- Categorias -->
                             <TextBlock Text="Categorias" FontSize="12" FontWeight="SemiBold"
@@ -964,6 +972,152 @@
                         </DockPanel>
                     </Grid>
                 </Grid>
+
+                <!-- Reminders Channel View -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24"
+                              Visibility="{Binding IsRemindersView, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel MaxWidth="920" HorizontalAlignment="Left" Width="880">
+                        <DockPanel Margin="0,0,0,20">
+                            <CheckBox DockPanel.Dock="Right"
+                                      Content="Mostrar concluídos"
+                                      IsChecked="{Binding ShowCompletedReminders}"
+                                      Foreground="{DynamicResource OnSurfaceVariantBrush}"
+                                      VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="Canal de Lembretes" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource OnSurfaceBrush}" />
+                                <TextBlock Text="Crie lembretes agendados para receber avisos pelas notificações do Windows."
+                                           FontSize="12.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Create Reminder Card -->
+                        <Border Background="{DynamicResource SurfaceContainerLowestBrush}"
+                                BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,20"
+                                Effect="{StaticResource CardShadow}">
+                            <StackPanel>
+                                <TextBlock Text="Novo lembrete" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource OnSurfaceBrush}" Margin="0,0,0,12" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="95" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="125" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Título" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                        <TextBox Text="{Binding NewReminderTitle, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource FluentTextBoxStyle}" Padding="10,7" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Data" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                        <DatePicker SelectedDate="{Binding NewReminderDate}" Padding="6,5" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Hora (HH:mm)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                        <TextBox Text="{Binding NewReminderTime, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource FluentTextBoxStyle}" Padding="10,7" FontFamily="{StaticResource MonoFont}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Repetição" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                        <ComboBox ItemsSource="{Binding RecurrenceChoices}"
+                                                  SelectedValue="{Binding NewReminderRecurrence}"
+                                                  SelectedValuePath="Value"
+                                                  DisplayMemberPath="Label"
+                                                  Padding="8,7" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Descrição (opcional)" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding NewReminderDescription, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FluentTextBoxStyle}"
+                                         Padding="10,7" Margin="0,0,0,12" />
+
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Content="+ Criar lembrete"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Padding="16,8"
+                                            Command="{Binding CreateReminderCommand}" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Atalhos:" FontSize="11.5" Foreground="{DynamicResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Button Content="+15 min" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0"
+                                                Command="{Binding SetReminderPresetCommand}" CommandParameter="15m" />
+                                        <Button Content="+1 hora" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0"
+                                                Command="{Binding SetReminderPresetCommand}" CommandParameter="1h" />
+                                        <Button Content="Amanhã 09:00" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="11.5"
+                                                Command="{Binding SetReminderPresetCommand}" CommandParameter="tomorrow" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Reminders List -->
+                        <ItemsControl ItemsSource="{Binding Reminders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource SurfaceContainerLowestBrush}"
+                                            BorderBrush="{DynamicResource OutlineVariantBrush}"
+                                            BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,10"
+                                            Effect="{StaticResource CardShadow}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="Adiar +10m"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Padding="10,5" FontSize="11.5" Margin="0,0,6,0"
+                                                        Command="{Binding DataContext.SnoozeReminderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="✓ Concluir"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Padding="10,5" FontSize="11.5" Margin="0,0,6,0"
+                                                        Command="{Binding DataContext.CompleteReminderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="✕"
+                                                        Style="{StaticResource IconButtonStyle}"
+                                                        ToolTip="Excluir lembrete"
+                                                        Command="{Binding DataContext.DeleteReminderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                    <TextBlock Text="🔔" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" />
+                                                    <Border Background="{DynamicResource SecondaryContainerBrush}" CornerRadius="6" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding RecurrenceLabel}" FontSize="10.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource OnSecondaryContainerBrush}" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource WarningContainerBrush}" CornerRadius="6" Padding="7,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource OnWarningContainerBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Description}" FontSize="12.5"
+                                                           Foreground="{DynamicResource OnSurfaceVariantBrush}"
+                                                           TextWrapping="Wrap" Margin="0,0,0,4"
+                                                           Visibility="{Binding Description, Converter={StaticResource NullToVisibilityConverter}}" />
+                                                <TextBlock Text="{Binding RemindAtLocal, StringFormat=Agendado para {0:dd/MM/yyyy HH:mm}}"
+                                                           FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                           Foreground="{DynamicResource PrimaryBrush}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
 
                 <!-- Settings View (Grouped in Tabs) -->
                 <Grid Margin="24" Visibility="{Binding IsSettingsView, Converter={StaticResource BoolToVisibilityConverter}}">

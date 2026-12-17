@@ -19,6 +19,7 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
     public DbSet<ChatReaction> ChatReactions => Set<ChatReaction>();
     public DbSet<ChatPinnedMessage> ChatPinnedMessages => Set<ChatPinnedMessage>();
     public DbSet<NoteShareGrant> NoteShareGrants => Set<NoteShareGrant>();
+    public DbSet<Reminder> Reminders => Set<Reminder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -165,6 +166,14 @@ public sealed class MemoDeskDbContext(DbContextOptions<MemoDeskDbContext> option
         {
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.NoteId, e.ConversationId });
+        });
+
+        modelBuilder.Entity<Reminder>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Description).HasMaxLength(1000);
+            entity.HasIndex(e => new { e.IsCompleted, e.RemindAtUtc });
         });
     }
 }
